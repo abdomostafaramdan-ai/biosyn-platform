@@ -1,7 +1,12 @@
 {
- "built_at": "2026-11-29T11:03:02+00:00",
- "sitemap_urls": 64,
+ "built_at": "2026-11-29T19:03:24+00:00",
+ "sitemap_urls": 65,
  "indexable": [
+  {
+   "slug": "introduction-to-immunology",
+   "title": "Introduction To Immunology",
+   "url": "https://biosyneg.com/course-introduction-to-immunology.html"
+  },
   {
    "slug": "introduction-to-genetic-engineering",
    "title": "Introduction To Genetic Engineering",
@@ -23,9 +28,9 @@
    "url": "https://biosyneg.com/course-some-concepts-in-clinical-research.html"
   },
   {
-   "slug": "introduction-to-immunology",
-   "title": "Introduction To Immunology",
-   "url": "https://biosyneg.com/course-introduction-to-immunology.html"
+   "slug": "bioinformtics-diploma",
+   "title": "دبلومة المعلوماتية الحيوية (Bioinformatics Diploma)",
+   "url": "https://biosyneg.com/course-bioinformtics-diploma.html"
   },
   {
    "slug": "molecular-biology-course-614141",
@@ -38,9 +43,9 @@
    "url": "https://biosyneg.com/course-microbiology-course-362803.html"
   },
   {
-   "slug": "study-design-in-clinical-research",
-   "title": "Study Design in Clinical Research",
-   "url": "https://biosyneg.com/course-study-design-in-clinical-research.html"
+   "slug": "python-in-bioinformatics",
+   "title": "Python in Bioinformatics",
+   "url": "https://biosyneg.com/course-python-in-bioinformatics.html"
   },
   {
    "slug": "how-to-read-a-research-paper",
@@ -48,19 +53,19 @@
    "url": "https://biosyneg.com/course-how-to-read-a-research-paper.html"
   },
   {
-   "slug": "python-in-bioinformatics",
-   "title": "Python in Bioinformatics",
-   "url": "https://biosyneg.com/course-python-in-bioinformatics.html"
+   "slug": "r-language-in-bioinformatics",
+   "title": "R Language in Bioinformatics",
+   "url": "https://biosyneg.com/course-r-language-in-bioinformatics.html"
+  },
+  {
+   "slug": "study-design-in-clinical-research",
+   "title": "Study Design in Clinical Research",
+   "url": "https://biosyneg.com/course-study-design-in-clinical-research.html"
   },
   {
    "slug": "basics-of-ivf-laboratories",
    "title": "Basics of IVF Laboratories",
    "url": "https://biosyneg.com/course-basics-of-ivf-laboratories.html"
-  },
-  {
-   "slug": "r-language-in-bioinformatics",
-   "title": "R Language in Bioinformatics",
-   "url": "https://biosyneg.com/course-r-language-in-bioinformatics.html"
   },
   {
    "slug": "computational-biology",
@@ -88,42 +93,42 @@
   {
    "id": "science",
    "name": "كلية العلوم",
-   "courses": 15
+   "courses": 18
   },
   {
    "id": "biotech",
    "name": "كلية بايوتكنولوجي",
-   "courses": 12
+   "courses": 15
   },
   {
    "id": "pharmacy",
    "name": "كلية الصيدلة",
-   "courses": 12
+   "courses": 14
   },
   {
    "id": "agriculture",
    "name": "كلية الزراعة",
-   "courses": 4
+   "courses": 6
   },
   {
    "id": "medicine",
    "name": "كلية الطب",
-   "courses": 12
+   "courses": 14
   },
   {
    "id": "veterinary",
    "name": "كلية الطب البيطري",
-   "courses": 3
+   "courses": 5
   },
   {
    "id": "dentistry",
    "name": "كلية طب الأسنان",
-   "courses": 6
+   "courses": 8
   },
   {
    "id": "health_tech",
    "name": "كلية تكنولوجيا العلوم الصحية التطبيقية",
-   "courses": 5
+   "courses": 7
   }
  ],
  "teachers": [
@@ -169,5 +174,5 @@
   }
  ],
  "ai_training": true,
- "changed": 58
+ "changed": 65
 }
