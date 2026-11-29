@@ -532,3 +532,16 @@ html[dir="rtl"] .in-tip{transform:translateX(50%)}
   .bs-plan .bs-checks svg{width:14px;height:14px;margin-top:4px}
   .bs-plan .bs-btn{min-height:45px;padding:10px 16px;font-size:16px;border-radius:12px}
 }
+
+/* interactive program cards: designed cover image + dark card like recorded courses */
+.bx-pcard { --ink: var(--ink-strong, #fff); background: var(--surface, #0b0c4a); color: inherit; border: 1px solid var(--line, rgba(255,255,255,.1)); }
+.bx-pcard-cover.has-img { display: block; height: auto; aspect-ratio: 16 / 9; background: #010232; }
+.bx-pcard-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bx-pcard-cover.has-img .bx-pcard-live { display: none; }  /* the designed cover already says it is live */
+.bx-pcard h3 a { color: #fff !important; }
+.bx-pcard-sum { color: rgba(255,255,255,.72); }
+.bx-pcard-tag { background: rgba(198,248,74,.14); color: #d9fb7d; }
+.bx-pcard-facts { border-top-color: rgba(255,255,255,.1); }
+.bx-pcard-facts li { color: rgba(255,255,255,.78); }
+.bx-pcard-facts li svg { color: #c6f84a; }
+.bx-pcard-price b, .bx-pcard-price small { color: #fff; }

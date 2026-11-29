@@ -618,14 +618,14 @@
     const facts = [
       c.starts_at ? `<li>${ICO.cal}<span>يبدأ ${esc(fmtDay(c.starts_at))}</span></li>` : '',
       c.seats ? `<li>${ICO.seat}<span>${c.seats} مقعد</span></li>` : '',
-      LEVEL[c.level] ? `<li>${ICO.lvl}<span>${LEVEL[c.level]}</span></li>` : '',
+      LEVEL[c.level] ? `<li>${ICO.lvl}<span>${LEVEL[c.level]}${Number(c.hours) ? ' · ' + Math.round(c.hours) + ' ساعة' : ''}</span></li>` : '',
       `<li>${ICO.user}<span>${esc(c.inst || 'فريق Biosyn')}</span></li>`,
     ].join('');
     return `<article class="bx-pcard">
-      <a class="bx-pcard-cover" href="${href}" tabindex="-1" aria-hidden="true"><span class="bs-wm bs-wm-brand"></span>
-        <span class="bx-pcard-live">${ICO.live}مباشر أونلاين</span>
+      <a class="bx-pcard-cover${c.cover_url ? ' has-img' : ''}" href="${href}" tabindex="-1" aria-hidden="true">${c.cover_url ? `<img class="bx-pcard-img" src="${esc(c.cover_url)}" alt="" loading="lazy" width="1280" height="720">` : `<span class="bs-wm bs-wm-brand"></span>
         <span class="bx-pcard-ic">${f ? `<svg viewBox="0 0 24 24">${f.icon}</svg>` : ICO.live}</span>
-        ${f ? `<span class="bx-pcard-fac">${esc(f.name)}</span>` : ''}</a>
+        ${f ? `<span class="bx-pcard-fac">${esc(f.name)}</span>` : ''}`}
+        <span class="bx-pcard-live">${ICO.live}مباشر أونلاين</span></a>
       <div class="bx-pcard-body">
         ${c.specialty ? `<span class="bx-pcard-tag">${esc(c.specialty)}</span>` : ''}
         <h3><a href="${href}" dir="auto">${esc(c.title)}</a></h3>
