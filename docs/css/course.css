@@ -31,3 +31,27 @@
 .bx-flow i { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--brand-gradient); color: var(--on-brand); display: grid; place-items: center; font: 700 13px/1 var(--font-display); font-style: normal; }
 .bx-flow b { display: block; color: var(--ink); font: 600 15px/24px var(--font-display); }
 @media (max-width: 900px) { .bx-flow { grid-template-columns: 1fr; } }
+
+/* interactive programs: content grouped by module, same look as a recorded course's list */
+.bx-curr-sum { margin: -4px 0 14px; }
+.bs-curr.bx-mod + .bs-curr.bx-mod { margin-top: 10px; }
+.bx-mod .bs-curr-head b { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.bx-mod .bs-curr-head b > span[dir] { min-width: 0; overflow-wrap: anywhere; }
+.bx-mod-n { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--brand-lime) 16%, transparent); color: var(--brand-lime); font: 700 13px/1 var(--font-display); }
+.bx-mod .bs-curr-head > span { white-space: nowrap; }
+.bx-mod .bs-curr-title[dir="auto"] { direction: inherit; unicode-bidi: plaintext; text-align: start; }
+.bx-mod .bx-live-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bx-mod .bs-curr-dur { font: 500 13px/1 var(--font-sans); color: var(--ink-muted); white-space: nowrap; }
+@media (max-width: 640px) {
+  .bx-mod .bs-curr-head { padding: 12px 14px; gap: 10px; }
+  .bx-mod .bs-curr-head > span { white-space: normal; text-align: end; font-size: 12px; }
+  .bx-mod .bs-curr-item { grid-template-columns: 26px 20px 1fr; padding: 12px 14px; }
+  .bx-mod .bs-curr-dur { grid-column: 3; justify-self: start; }
+}
+.bs-enroll .bx-ifacts.bx-ifacts { grid-template-columns: 1fr; }
+.bs-enroll .bx-ifacts li span { white-space: normal; overflow: visible; text-overflow: clip; }
+@media (max-width: 640px) {
+  .bx-mod .bs-curr-list .bs-curr-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .bx-mod .bs-curr-list .bs-curr-item .bs-curr-title { flex: 1 1 0; min-width: 0; }
+  .bx-mod .bs-curr-list .bs-curr-item .bs-curr-dur { flex-basis: 100%; padding-inline-start: 62px; }
+}

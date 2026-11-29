@@ -300,6 +300,25 @@ def course_faq(c, plans, insts, fac):
     return qa
 
 
+def live_modules(c):
+    """Interactive programs: sessions are lectures titled "Module | Session"; render them grouped per module (same as the live page)."""
+    mods = []
+    for l in c['lectures']:
+        t = l.get('title') or ''
+        m, x = (t.split(' | ', 1) if ' | ' in t else ('', t))
+        if not mods or mods[-1][0] != m: mods.append((m, []))
+        mods[-1][1].append((x, l.get('duration_seconds') or 0))
+    what = 'الدبلومة' if re.search(r'دبلوم|diploma', c['title'], re.I) else 'الدورة'
+    out = f'<section class="bs-block-sec"><h2>محتوى {what}</h2>'
+    for gi, (m, items) in enumerate(mods):
+        sec = sum(d for _, d in items)
+        out += (f'<details class="bs-curr bx-mod"><summary class="bs-curr-head"><b>' + (f'<span class="bx-mod-n bs-latin">{gi + 1:02d}</span>' if m else '') + f'<span dir="auto">{e(m or "محتوى " + what)}</span></b>'
+                f'<span>{len(items)} جلسة' + (f' · {e(hours_ar(sec))}' if sec else '') + '</span><i class="bs-curr-chev" aria-hidden="true"></i></summary><ol class="bs-curr-list">'
+                + ''.join(f'<li class="bs-curr-item"><span class="bs-curr-num bs-latin">{i + 1:02d}</span><span class="bs-play" aria-hidden="true"></span><span class="bs-curr-title" dir="auto">{e(x)}</span>' + (f'<span class="bs-curr-dur">{e(hours_ar(d))}</span>' if d else '') + '</li>' for i, (x, d) in enumerate(items))
+                + '</ol></details>')
+    return out + '</section>'
+
+
 def course_page(tpl, c, d, related):
     plans, facs = d['plans'], d['faculties']
     insts = instructors_of(c, d['featured_instructors']); fac = fac_of(c, facs)
@@ -356,7 +375,7 @@ def course_page(tpl, c, d, related):
         dur = f'<span class="bs-curr-dur">{e(hours_ar(l["duration_seconds"]))}</span>' if l.get('duration_seconds') else ''
         return f'<li class="bs-curr-item"><span class="bs-curr-num bs-latin">{i + 1:02d}</span><span class="bs-play" aria-hidden="true"></span><span class="bs-curr-title bs-latin" dir="auto">{e(clean_lecture(l["title"]))}</span>{dur}</li>'
     lec = ''.join(li(i, l) for i, l in enumerate(c['lectures']))
-    stats = (f'<span><b>{n}</b> محاضرة</span>' if n else '') + (f'<span><b>{e(hours_ar(total))}</b></span>' if total else '') + '<span>بالعربية</span>'
+    stats = (f'<span><b>{n}</b> {"محاضرة" if rec else "جلسة"}</span>' if n else '') + (f'<span><b>{e(hours_ar(total))}</b></span>' if total else '') + '<span>بالعربية</span>'
     if not rec and c.get('starts_at'): stats += f'<span>يبدأ {e(c["starts_at"][:10])}</span>'
     fac_badge = f'<span class="bs-badge">{e(fac["name"])}</span>' if fac else ''
     who = ''.join((f'<a class="bs-teacher-name" href="teacher-{e(teacher_slug(i))}.html">' if i['id'] in TEACHERS_OK else '<span class="bs-teacher-name">') + e(i['name']) + ('</a>' if i['id'] in TEACHERS_OK else '</span>') for i in insts)
@@ -382,7 +401,7 @@ def course_page(tpl, c, d, related):
             (f'<section class="bs-block-sec" style="margin-top:48px"><h2>عن الدورة</h2>' + ''.join(f'<p>{e(p)}</p>' for p in paras(c.get('description'))) + '</section>' if c.get('description') else '') +
             (f'<section class="bs-block-sec"><h2>ماذا ستتعلم في هذه الدورة؟</h2><div class="bs-learn"><ul class="bs-checks">' + ''.join(f'<li><span>{e(x)}</span></li>' for x in outs) + '</ul></div></section>' if outs else '') +
             fit_html + inst_html +
-            (f'<section class="bs-block-sec"><h2>محتوى الدورة</h2><details class="bs-curr"><summary class="bs-curr-head"><b>محتوى الدورة</b><span>{n} محاضرة{" · " + e(hours_ar(total)) if total else ""}</span><i class="bs-curr-chev" aria-hidden="true"></i></summary><ol class="bs-curr-list">{lec}</ol></details></section>' if n else '') +
+            ((f'<section class="bs-block-sec"><h2>محتوى الدورة</h2><details class="bs-curr"><summary class="bs-curr-head"><b>محتوى الدورة</b><span>{n} محاضرة{" · " + e(hours_ar(total)) if total else ""}</span><i class="bs-curr-chev" aria-hidden="true"></i></summary><ol class="bs-curr-list">{lec}</ol></details></section>' if rec else live_modules(c)) if n else '') +
             f'</div><aside class="bs-enroll"><div class="bs-enroll-body"><div class="bs-enroll-access"><b>{e(price)}</b></div>'
             f'<a class="bs-btn bs-btn-primary bs-btn-lg bs-block" href="{"pricing.html" if rec else "course-" + e(c["slug"]) + ".html"}">{"اشترك لمشاهدة الدورة" if rec else "سجّل الآن"}</a>'
             '<ul class="bs-checks bs-checks-sm"><li><span>شهادة إتمام قابلة للتحقق</span></li><li><span>بالعربية مع المصطلحات بالإنجليزي</span></li></ul></div></aside></div>')

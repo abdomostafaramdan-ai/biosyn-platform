@@ -241,20 +241,32 @@
       if (!pre) { document.title = c.title + ' | Biosyn Eg'; window.setMeta && setMeta(c.title + ' | Biosyn Eg', (c.summary || c.description || '').slice(0, 160)); }
       const T = await courseInst(c);
       const fc = window.facOf ? window.facOf(c) : null, I = window.BX_ICO || {};
+      // sessions are stored as lectures titled "Module | Session"; group them into modules like a recorded course's content list
+      const ses = (c.lectures || []).sort((a, b) => a.position - b.position);
+      const mods = [];
+      ses.forEach((l) => { const k = l.title.indexOf(' | '), m = k > 0 ? l.title.slice(0, k) : '', t = k > 0 ? l.title.slice(k + 3) : l.title; let g = mods[mods.length - 1]; if (!g || g.name !== m) mods.push(g = { name: m, items: [] }); g.items.push({ t, d: l.duration_seconds || 0 }); });
+      const totSec = ses.reduce((a, l) => a + (l.duration_seconds || 0), 0);
+      const hrs = Number(c.hours) || Math.round(totSec / 3600);
+      const isDip = /دبلوم|diploma/i.test(c.title), kindTxt = isDip ? 'دبلومة تفاعلية' : 'دورة تفاعلية', what = isDip ? 'الدبلومة' : 'الدورة';
+      const nMods = mods.filter((m) => m.name).length;
+      const curr = ses.length ? mods.map((g, gi) => { const sec = g.items.reduce((a, x) => a + x.d, 0); return `<details class="bs-curr bx-mod"><summary class="bs-curr-head"><b>${g.name ? `<span class="bx-mod-n bs-latin">${String(gi + 1).padStart(2, '0')}</span>` : ''}<span dir="auto">${esc(g.name || 'محتوى ' + what)}</span></b><span>${g.items.length} ${g.items.length > 10 || g.items.length < 3 ? 'جلسة' : 'جلسات'}${sec ? ' · ' + esc(hoursText(sec)) : ''}</span><i class="bs-curr-chev" aria-hidden="true"></i></summary><ol class="bs-curr-list">${g.items.map((x, i) => `<li class="bs-curr-item"><span class="bs-curr-num bs-latin">${String(i + 1).padStart(2, '0')}</span><span class="bs-play bx-live-ic" aria-hidden="true">${I.live || ICON_PLAY}</span><span class="bs-curr-title" dir="auto">${esc(x.t)}</span><span class="bs-curr-dur">${x.d ? esc(hoursText(x.d)) : ''}</span></li>`).join('')}</ol></details>`; }).join('') : '<div class="bx-empty-big"><b>الجدول التفصيلي قيد الإعداد</b>سنعلنه قبل بدء ' + what + '.</div>';
       root.innerHTML = `<section class="bs-course-hero"><span class="bs-wm" aria-hidden="true"></span><div class="bs-course-hero-in"><div>
         <nav class="bs-crumbs" aria-label="مسار التنقل"><a href="index.html">الرئيسية</a><span>/</span><a href="interactive.html">دورات تفاعلية</a><span>/</span><span class="bs-latin">${esc(c.title)}</span></nav>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="bs-badge bs-badge-info">دورة تفاعلية</span>${fc ? `<span class="bs-badge bs-badge-member">${esc(fc.name)}</span>` : ''}${c.specialty ? `<span class="bs-badge bs-badge-member">${esc(c.specialty)}</span>` : ''}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="bs-badge bs-badge-neutral">${LEVEL[c.level] || 'مبتدئ'}</span><span class="bs-badge bs-badge-info">${kindTxt}</span>${fc ? `<span class="bs-badge bs-badge-member">${esc(fc.name)}</span>` : ''}</div>
         <h1 dir="auto">${esc(c.title)}</h1>${c.summary ? `<p class="bs-lead">${esc(c.summary)}</p>` : ''}
-        <div class="bs-stats">${learnersTxt('اشتركوا في الدورة', 'اشترك في الدورة', 'اشتركا في الدورة')}</div>
+        <div class="bs-stats">${nMods > 1 ? `<span><b>${nMods}</b> وحدة</span>` : ''}${ses.length ? `<span><b>${ses.length}</b> ${ses.length > 10 ? 'جلسة' : 'جلسات'}</span>` : ''}${hrs ? `<span><b>${hrs}</b> ساعة</span>` : ''}<span>مباشر أونلاين · بالعربية</span>${learnersTxt('اشتركوا في ' + what, 'اشترك في ' + what, 'اشتركا في ' + what)}</div>
         ${teacherChip(T)}
         </div><div class="bs-spacer"></div></div></section>
-        <div class="bs-course-main"><div>${c.description ? `<section class="bs-block-sec" style="margin-top:48px"><h2>عن الدورة</h2>${c.description.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('')}</section>` : '<div style="height:48px"></div>'}
-        ${learnHtml(c)}${fitsHtml(c)}${aboutInst(T)}<section class="bs-block-sec"><h2>سياسة الاسترداد</h2><p>يمكن استرداد رسوم الدورة التفاعلية خلال 7 أيام من تاريخ الدفع.</p></section></div>
-        <aside class="bs-enroll"><div class="bs-cover bx-icover"><span aria-hidden="true" class="bs-wm bs-wm-brand"></span>${fc ? `<span class="bx-pcard-ic"><svg viewBox="0 0 24 24">${fc.icon}</svg></span><span class="bx-pcard-fac">${esc(fc.name)}</span>` : `<span class="bs-cover-code">${esc(c.cover_code || c.title.slice(0, 2).toUpperCase())}</span>`}</div>
-        <div class="bs-enroll-body"><div class="bs-enroll-access"><b>${priceTxt(c.price_egp, window.REGION_NOW, c.intl_price)}</b></div>
-        <ul class="bx-pcard-facts bx-ifacts">${c.starts_at ? `<li>${I.cal}<span>يبدأ ${esc(window.fmtDay(c.starts_at))}</span></li>` : ''}${c.seats ? `<li>${I.seat}<span>${c.seats} مقعد</span></li>` : ''}${LEVEL[c.level] ? `<li>${I.lvl}<span>${LEVEL[c.level]}</span></li>` : ''}<li>${I.live}<span>مباشر أونلاين</span></li></ul>
+        <div class="bs-course-main"><div>${c.description ? `<section class="bs-block-sec" style="margin-top:48px"><h2>عن ${what}</h2>${c.description.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</section>` : '<div style="height:48px"></div>'}
+        ${(learnHtml(c) + fitsHtml(c)).replace(/هذه الدورة/g, 'هذه ' + what)}
+        <section class="bs-block-sec"><h2>محتوى ${what}</h2>${ses.length ? `<p class="bx-hint bx-curr-sum">${nMods > 1 ? `${nMods} وحدة · ` : ''}${ses.length} ${ses.length > 10 ? 'جلسة' : 'جلسات'}${hrs ? ` · حوالي ${hrs} ساعة` : ''} · اضغط على أي وحدة لعرض جلساتها</p>` : ''}${curr}</section>
+        ${aboutInst(T)}<section class="bs-block-sec"><h2>سياسة الاسترداد</h2><p>يمكن استرداد رسوم ${what} خلال 7 أيام من تاريخ الدفع.</p></section></div>
+        <aside class="bs-enroll"><div class="bs-cover${c.cover_url ? '' : ' bx-icover'}"><span aria-hidden="true" class="bs-wm bs-wm-brand"></span>${c.cover_url ? `<span class="bs-cover-code">${esc(c.cover_code || c.title.slice(0, 2).toUpperCase())}</span><img class="bs-cover-img" src="${esc(c.cover_url)}" alt="${esc(c.cover_alt || c.title)}" width="1280" height="720">` : fc ? `<span class="bx-pcard-ic"><svg viewBox="0 0 24 24">${fc.icon}</svg></span><span class="bx-pcard-fac">${esc(fc.name)}</span>` : `<span class="bs-cover-code">${esc(c.cover_code || c.title.slice(0, 2).toUpperCase())}</span>`}</div>
+        <div class="bs-enroll-body"><div class="bs-enroll-access"><span>رسوم ${what}</span><b>${priceTxt(c.price_egp, window.REGION_NOW, c.intl_price)}</b></div>
         <button type="button" class="bs-btn bs-btn-primary bs-btn-lg bs-block" id="reg">سجّل الآن</button>
-        <p class="bx-hint">دورة تفاعلية بجلسات مباشرة، منفصلة عن باقات الاشتراك.</p></div></aside></div>`;
+        <ul class="bx-pcard-facts bx-ifacts">${c.starts_at ? `<li>${I.cal}<span>يبدأ ${esc(window.fmtDay(c.starts_at))}</span></li>` : ''}${ses.length ? `<li>${I.live}<span>${nMods > 1 ? nMods + ' وحدة · ' : ''}${ses.length} ${ses.length > 10 ? 'جلسة مباشرة' : 'جلسات مباشرة'}</span></li>` : `<li>${I.live}<span>مباشر أونلاين</span></li>`}${hrs ? `<li>${I.lvl}<span>حوالي ${hrs} ساعة · ${LEVEL[c.level] || 'مبتدئ'}</span></li>` : LEVEL[c.level] ? `<li>${I.lvl}<span>${LEVEL[c.level]}</span></li>` : ''}${c.seats ? `<li>${I.seat}<span>${c.seats} مقعد فقط</span></li>` : ''}</ul>
+        <ul class="bs-checks bs-checks-sm"><li>${ICON_CHECK}<span>جلسات مباشرة على Zoom وجروب واتساب للمتابعة</span></li><li>${ICON_CHECK}<span>تطبيق عملي ومشروع${nMods > 1 ? ' في كل وحدة' : ''}</span></li><li>${ICON_CHECK}<span>شهادة إتمام من Biosyn Eg</span></li></ul>
+        <p class="bx-hint">منفصلة عن باقات الاشتراك، ويمكن استرداد الرسوم خلال 7 أيام.</p></div></aside></div>`;
       $('#reg').onclick = () => attendeeThen(() => window.checkout({ course_id: c.id, title: c.title, price: c.price_egp, intl: c.intl_price }));
       return;
     }
