@@ -268,6 +268,7 @@
     const tools = $('.bs-header-tools');
     if (!tools || !sb.user) return;
     const me = await getMe();
+    if (!sb.user) return;   // signed out (expired session) while the profile was loading
     const name = (me && me.full_name) || sb.user.email || 'حسابي';
     const role = me && me.role;
     $$('.bx-hlogin, a.bs-btn', tools).forEach((n) => n.remove());
