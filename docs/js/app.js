@@ -19,6 +19,7 @@
     'course is full': 'اكتمل عدد المقاعد في هذه الدورة.',
     'plan not available': 'هذه الباقة غير متاحة حاليًا.',
     'course not available': 'هذه الدورة غير متاح حاليًا.',
+    'cv_required': 'ارفع السيرة الذاتية والشهادات (ملف واحد) لإكمال طلب الانضمام كمحاضر.',
   };
   const arErr = (e) => ERR[e && e.message] || (e && e.message) || 'حدث خطأ غير متوقع، حاول مرة أخرى.';
   window.$ = $; window.$$ = $$; window.esc = esc; window.EGP = EGP; window.LEVEL = LEVEL; window.arErr = arErr;

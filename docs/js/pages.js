@@ -43,7 +43,21 @@
       let wa = ph;
       if (!$('#' + k + '-wsame').checked) { const wi = $('#' + k + '-wcc').value; wa = normPhone(wi, $('#' + k + '-wa').value); if (!wa) return { err: waErr(wi), el: '#' + k + '-wa' }; }
       if (isInst(k) && $('#' + k + '-sp').value.trim().length < 3) return { err: 'اكتب تخصصك ومجال التدريس.', el: '#' + k + '-sp' };
-      return { wa, inst: isInst(k), sp: $('#' + k + '-sp').value.trim(), tt: $('#' + k + '-tt').value };
+      let cv = null;
+      if (isInst(k)) {
+        const el = $('#' + k + '-cv'); cv = el && el.files && el.files[0];
+        if (!cv) return { err: 'ارفع السيرة الذاتية والشهادات في ملف واحد، ده إلزامي لطلب الانضمام كمحاضر.', el: '#' + k + '-cv' };
+        if (!/\.(pdf|docx?|jpe?g|png|webp)$/i.test(cv.name)) return { err: 'ارفع ملف PDF أو Word أو صورة.', el: '#' + k + '-cv' };
+        if (cv.size > 10 * 1024 * 1024) return { err: 'الملف أكبر من 10 ميجا، اضغطه أو قسّم الصور بجودة أقل.', el: '#' + k + '-cv' };
+      }
+      return { wa, inst: isInst(k), sp: $('#' + k + '-sp').value.trim(), tt: $('#' + k + '-tt').value, cv };
+    };
+    // CV + certificates (one file) -> private applications bucket; returns 'applications/<uuid>/cv-certs.<ext>'
+    const uploadCv = async (fl) => {
+      const ext = (fl.name.match(/\.(\w+)$/) || [, 'pdf'])[1].toLowerCase(), path = `${crypto.randomUUID()}/cv-certs.${ext}`;
+      try { await sb.storage.upload('applications', path, fl); }
+      catch (x) { throw new Error(/mime|type/i.test(x.message) ? 'نوع الملف غير مدعوم، ارفع PDF أو Word أو صورة.' : /size|large|exceed/i.test(x.message) ? 'الملف أكبر من 10 ميجا.' : 'تعذّر رفع الملف، حاول مرة أخرى.'); }
+      return 'applications/' + path;
     };
     const INST_OK = 'تم إنشاء حسابك ووصل طلب الانضمام كمحاضر لفريق Biosyn. سنراجعه ونتواصل معك على الواتساب أو البريد، وبعد الموافقة تظهر لك «لوحة المحاضر» من نفس الحساب.';
     wireExtras('r'); wireExtras('c');
@@ -90,9 +104,11 @@
         if (x.err) { m.className = 'bx-formmsg err'; m.textContent = x.err; $(x.el).focus(); return; }
         const b = $('button[type=submit]', f); b.disabled = true;
         try {
+          let docs = null;
+          if (x.inst) { m.className = 'bx-formmsg'; m.textContent = 'جارٍ رفع الملف…'; docs = await uploadCv(x.cv); }
           await sb.update('profiles', { id: 'eq.' + sb.user.id }, { phone: ph, whatsapp: x.wa, country: iso });
           if (x.inst) {
-            await sb.rpc('apply_as_instructor', { p_specialty: x.sp, p_teach: x.tt });
+            await sb.rpc('apply_instructor', { p_specialty: x.sp, p_teach: x.tt, p_docs: docs });
             window.track && track('lead', { type: 'instructor_signup' });
             m.className = 'bx-formmsg ok'; m.textContent = INST_OK; setTimeout(() => location.replace(nextUrl()), 4000); return;
           }
@@ -176,8 +192,9 @@
       busy(b, 'جارٍ إنشاء الحساب…'); say('#m-up', '');
       try {
         let ref = null; try { ref = localStorage.getItem('biosyn.ref'); } catch {}
+        let docs = null; if (x.inst) { busy(b); busy(b, 'جارٍ رفع الملف…'); docs = await uploadCv(x.cv); busy(b); busy(b, 'جارٍ إنشاء الحساب…'); }
         const r = await sb.auth.signUp(e, p, n, { phone: ph, whatsapp: x.wa, country: iso, ...(ref ? { ref } : {}),
-          ...(x.inst ? { account_type: 'instructor', specialty: x.sp, teach: x.tt } : {}) });
+          ...(x.inst ? { account_type: 'instructor', specialty: x.sp, teach: x.tt, docs } : {}) });
         window.track && track('sign_up', { account_type: x.inst ? 'instructor' : 'student' });
         if (!r.access_token) { busy(b); return sentView(e, x.inst); }
         if (x.inst) { say('#m-up', INST_OK, 'ok'); setTimeout(() => (location.href = nextUrl()), 4000); }
