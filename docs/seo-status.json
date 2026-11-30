@@ -1,5 +1,5 @@
 {
- "built_at": "2026-11-30T01:22:34+00:00",
+ "built_at": "2026-11-30T10:23:46+00:00",
  "sitemap_urls": 65,
  "indexable": [
   {
@@ -174,5 +174,5 @@
   }
  ],
  "ai_training": true,
- "changed": 2
+ "changed": 65
 }
