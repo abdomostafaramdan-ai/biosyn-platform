@@ -554,3 +554,11 @@ html[dir="rtl"] .in-tip{transform:translateX(50%)}
 .bs-hero-art .bs-orbit-dot + .bs-orbit-dot { --a0: 141deg; --t: 38s; animation-direction: reverse; }
 @keyframes bx-orbit { from { transform: rotate(var(--a0)) translateX(50cqw) translate(-50%, -50%); } to { transform: rotate(calc(var(--a0) + 360deg)) translateX(50cqw) translate(-50%, -50%); } }
 @media (prefers-reduced-motion: reduce) { .bs-hero-art .bs-orbit-dot { animation: none; } }
+/* two more dots on the second circle (radius = 50% − 14% inset = 36% of the art box) */
+.bs-hero-art .bs-orbit-2 { opacity: 1; border-color: color-mix(in srgb, var(--line-strong) 50%, transparent); }
+.bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { content: ""; position: absolute; top: 50%; left: 50%; border-radius: 50%;
+  transform: rotate(var(--a0)) translateX(36cqw) translate(-50%, -50%); animation: bx-orbit2 var(--t) linear infinite; will-change: transform; }
+.bs-hero-art .bs-orbit-2::before { --a0: 20deg; --t: 20s; width: 10px; height: 10px; background: var(--brand-lime); box-shadow: 0 0 12px color-mix(in srgb, var(--brand-lime) 60%, transparent); }
+.bs-hero-art .bs-orbit-2::after { --a0: 200deg; --t: 30s; width: 8px; height: 8px; background: #fff; animation-direction: reverse; }
+@keyframes bx-orbit2 { from { transform: rotate(var(--a0)) translateX(36cqw) translate(-50%, -50%); } to { transform: rotate(calc(var(--a0) + 360deg)) translateX(36cqw) translate(-50%, -50%); } }
+@media (prefers-reduced-motion: reduce) { .bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { animation: none; } }
