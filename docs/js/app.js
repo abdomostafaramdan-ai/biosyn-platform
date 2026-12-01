@@ -904,6 +904,14 @@
     try { if (sessionStorage.getItem('biosyn.recovery') === '1' && here() !== 'login.html' && sb.session) { await sb.auth.ready; location.replace('login.html?mode=reset'); return; } } catch {}
     sb.auth.loadUser();
     try { const c = new URLSearchParams(location.search).get('code'); if (c && /^[\w-]{3,40}$/.test(c)) localStorage.setItem('biosyn.code', c.toUpperCase()); } catch {}
+    // email CTA (…?code=XXX&copy=1): copy the code and tell them it is applied automatically at checkout
+    try {
+      const q = new URLSearchParams(location.search), c = q.get('code');
+      if (c && q.get('copy') === '1' && /^[\w-]{3,40}$/.test(c)) {
+        const C = c.toUpperCase(), say = (copied) => setTimeout(() => ui.toast((copied ? `تم نسخ كود الخصم ${C} ✓ ` : `كود الخصم ${C} جاهز ✓ `) + 'وهيتطبق تلقائيًا لما تختار الباقة وتدفع.'), 600);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(C).then(() => say(true), () => say(false)); else say(false);
+      }
+    } catch {}
     mountLayout(); mountFooterExtras();
     mountToggles();
     mountUserMenu();
