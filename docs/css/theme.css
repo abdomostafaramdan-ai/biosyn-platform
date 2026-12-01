@@ -545,3 +545,12 @@ html[dir="rtl"] .in-tip{transform:translateX(50%)}
 .bx-pcard-facts li { color: rgba(255,255,255,.78); }
 .bx-pcard-facts li svg { color: #c6f84a; }
 .bx-pcard-price b, .bx-pcard-price small { color: #fff; }
+
+/* hero: the two dots travel around the outer orbit line */
+.bs-hero-art { container-type: inline-size; }
+.bs-hero-art .bs-orbit-dot { top: 50% !important; left: 50% !important; bottom: auto !important; right: auto !important;
+  transform: rotate(var(--a0)) translateX(50cqw) translate(-50%, -50%); animation: bx-orbit var(--t, 28s) linear infinite; will-change: transform; }
+.bs-hero-art .bs-orbit-dot { --a0: -61deg; --t: 26s; }
+.bs-hero-art .bs-orbit-dot + .bs-orbit-dot { --a0: 141deg; --t: 38s; animation-direction: reverse; }
+@keyframes bx-orbit { from { transform: rotate(var(--a0)) translateX(50cqw) translate(-50%, -50%); } to { transform: rotate(calc(var(--a0) + 360deg)) translateX(50cqw) translate(-50%, -50%); } }
+@media (prefers-reduced-motion: reduce) { .bs-hero-art .bs-orbit-dot { animation: none; } }
