@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-01T12:16:38+00:00",
+ "built_at": "2026-12-01T17:38:07+00:00",
  "sitemap_urls": 65,
  "indexable": [
   {
@@ -118,7 +118,7 @@
   {
    "id": "veterinary",
    "name": "كلية الطب البيطري",
-   "courses": 5
+   "courses": 10
   },
   {
    "id": "dentistry",
@@ -128,7 +128,7 @@
   {
    "id": "health_tech",
    "name": "كلية تكنولوجيا العلوم الصحية التطبيقية",
-   "courses": 7
+   "courses": 9
   }
  ],
  "teachers": [
@@ -174,5 +174,5 @@
   }
  ],
  "ai_training": true,
- "changed": 2
+ "changed": 65
 }
