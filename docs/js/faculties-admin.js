@@ -1,5 +1,5 @@
 /* Admin → «الكليات والتخصصات»: edit the faculty list and their specialties (site_content.faculties).
-   The SEO build turns it into js/faculties-data.js within 15 minutes, so filters, course pages and faculty pages all use it. */
+   The SEO build turns it into js/faculties-data.js?v=f428592b within 15 minutes, so filters, course pages and faculty pages all use it. */
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];

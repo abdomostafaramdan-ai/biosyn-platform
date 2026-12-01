@@ -26,7 +26,7 @@
 
   // c: { id?, title, body, version, signer_name?, signature_png?, signed_at?, ip?, body_sha256|sha256, course_title? }
   window.contractDoc = (c) => `<article class="kc-doc" dir="rtl" lang="ar">
-    <header class="kc-head"><img src="img/biosyn-logo-light.png" alt="Biosyn Eg" onerror="this.src='img/biosyn-logo.png'"><div><b>${esc(c.title)}</b><small>الإصدار ${esc(c.version)}${c.id ? ' · رقم الاتفاقية ' + esc(String(c.id).slice(0, 8).toUpperCase()) : ''}</small></div></header>
+    <header class="kc-head"><img src="img/biosyn-logo-light.png?v=3b33e3f3" alt="Biosyn Eg" onerror="this.src='img/biosyn-logo.png?v=062b23c1'"><div><b>${esc(c.title)}</b><small>الإصدار ${esc(c.version)}${c.id ? ' · رقم الاتفاقية ' + esc(String(c.id).slice(0, 8).toUpperCase()) : ''}</small></div></header>
     <div class="kc-body">${bodyHTML(c.body)}</div>
     <section class="kc-sign">
       <div><span>الطرف الأول</span><b>Biosyn Eg</b><small>يمثلها: ${esc(window.FOUNDER.name)} (${esc(window.FOUNDER.role)}) · biosyneg.com</small>${window.__founderSig ? `<img class="kc-sig" src="${window.__founderSig}" alt="توقيع ${esc(window.FOUNDER.name)}">` : ''}</div>
@@ -48,7 +48,7 @@
     const K = 2, W = 794 * K, H = 1123 * K, M = 56 * K, CW = W - M * 2;   // A4 at 96dpi ×2
     const FONT = "'IBM Plex Sans Arabic','Readex Pro',Tahoma,Arial,sans-serif";
     const fsrc = await window.loadFounderSig();
-    const [logo, sig, fsig] = await Promise.all([loadImg('img/biosyn-logo-light.png'), c.signature_png ? loadImg(c.signature_png) : null, fsrc ? loadImg(fsrc) : null]);
+    const [logo, sig, fsig] = await Promise.all([loadImg('img/biosyn-logo-light.png?v=3b33e3f3'), c.signature_png ? loadImg(c.signature_png) : null, fsrc ? loadImg(fsrc) : null]);
     const pages = []; let cv, ctx, y;
     const newPage = () => {
       cv = document.createElement('canvas'); cv.width = W; cv.height = H; ctx = cv.getContext('2d');

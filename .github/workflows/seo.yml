@@ -26,6 +26,8 @@ jobs:
           python-version: '3.12'
       - name: Build SEO pages from live data
         run: python3 scripts/seo/build.py ${{ github.event_name != 'schedule' && '--force' || '' }}
+      - name: Version static assets (cache-busting ?v=<content hash> on css/js/img references)
+        run: python3 scripts/assets/version.py
       - name: Commit changes
         id: commit
         run: |
@@ -33,7 +35,7 @@ jobs:
           git config user.email "seo-bot@users.noreply.github.com"
           git add -A docs scripts/seo/manifest.json scripts/seo/changed.txt scripts/seo/state.json
           if git diff --cached --quiet; then echo "changed=0" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git commit -m "SEO: rebuild programmatic pages and sitemap"
+          git commit -m "SEO: rebuild programmatic pages and sitemap / asset versions"
           git push
           echo "changed=1" >> "$GITHUB_OUTPUT"
       - name: Ping IndexNow (Bing, Yandex, Seznam; Bing feeds ChatGPT/Copilot search)

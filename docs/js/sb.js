@@ -187,7 +187,7 @@
   try { if (localStorage.getItem(K) === '1') root.classList.add('bx-mpre'); } catch {}
   const show = (msg) => {
     const d = document.createElement('div'); d.className = 'bx-maint'; d.setAttribute('role', 'alert');
-    d.innerHTML = '<div class="bx-maint-in"><img src="img/biosyn-logo.png" alt="Biosyn Eg"><div class="bx-maint-ic" aria-hidden="true">🛠️</div><h1>المنصة تحت الصيانة</h1><p></p><a href="login.html">دخول فريق العمل</a></div>';
+    d.innerHTML = '<div class="bx-maint-in"><img src="img/biosyn-logo.webp?v=040d271b" alt="Biosyn Eg"><div class="bx-maint-ic" aria-hidden="true">🛠️</div><h1>المنصة تحت الصيانة</h1><p></p><a href="login.html">دخول فريق العمل</a></div>';
     d.querySelector('p').textContent = msg || 'نعمل حاليًا على تحسينات وإضافات جديدة، وسنعود خلال وقت قصير. شكرًا لصبرك.';
     document.body.appendChild(d); document.body.style.overflow = 'hidden';
     document.querySelectorAll('video,audio').forEach((v) => { try { v.pause(); } catch {} });
@@ -260,7 +260,7 @@
     overlay = document.createElement('div');
     overlay.className = 'bx-promo-overlay';
     const codeHtml = d.promo_code ? `<div class="bx-promo-code"><span>كود الخصم:</span> <b>${esc(d.promo_code)}</b></div>` : '';
-    overlay.innerHTML = `<div class="bx-promo"><div class="bx-promo-glow"></div><button class="bx-promo-x" aria-label="إغلاق">✕</button><div class="bx-promo-body"><img class="bx-promo-logo" src="img/biosyn-logo.png" alt="Biosyn Eg"><div class="bx-promo-tag">${esc(d.title || 'WHITE FRIDAY')}</div><div class="bx-promo-sub">${esc(d.subtitle || '')}</div><div class="bx-promo-disc">${esc(d.discount || '')}</div>${codeHtml}<div class="bx-promo-exp">${esc(d.expires || '')}</div><a class="bx-promo-cta" href="${esc(d.cta_url || '/pricing')}">${esc(d.cta || 'اشترك دلوقتي')}</a></div></div>`;
+    overlay.innerHTML = `<div class="bx-promo"><div class="bx-promo-glow"></div><button class="bx-promo-x" aria-label="إغلاق">✕</button><div class="bx-promo-body"><img class="bx-promo-logo" src="img/biosyn-logo.webp?v=040d271b" alt="Biosyn Eg"><div class="bx-promo-tag">${esc(d.title || 'WHITE FRIDAY')}</div><div class="bx-promo-sub">${esc(d.subtitle || '')}</div><div class="bx-promo-disc">${esc(d.discount || '')}</div>${codeHtml}<div class="bx-promo-exp">${esc(d.expires || '')}</div><a class="bx-promo-cta" href="${esc(d.cta_url || '/pricing')}">${esc(d.cta || 'اشترك دلوقتي')}</a></div></div>`;
     document.body.appendChild(overlay);
     // close on X, on overlay click, and on CTA click
     overlay.querySelector('.bx-promo-x').onclick = close;
