@@ -593,6 +593,11 @@
       let list = all.filter((c) => (!t || (c.title + ' ' + c.inst).toLowerCase().includes(t)) && (!fac || c.facs.has(fac) || c.fac === 'all') && (!spec || c.specs.has(spec) || c.specialty === ALL_SPECS) && (!levels.length || (LEVEL_SPAN[c.level] || [c.level]).some((l) => levels.includes(l))) && (!sel || !sel.value || c.inst === sel.value));
       const s = sort ? sort.selectedIndex : 0;
       if (s === 3) list.sort((a, b) => a.title.localeCompare(b.title)); else if (s === 2) list.reverse();
+      // a faculty is chosen: its core courses first, then those needing a prerequisite, then the related ones
+      else if (fac) {
+        const rank = (c) => { if (c.faculty === fac) return 0; const r = (c.course_faculties || []).filter((x) => x.faculty === fac).map((x) => ({ direct: 0, prereq: 1, related: 2 }[x.fit] ?? 1)); return r.length ? Math.min(...r) : 1; };
+        list = list.map((c, i) => [rank(c), i, c]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map((x) => x[2]);
+      }
       grid.innerHTML = list.length ? list.map((c) => courseCard(c, c.inst, c.n)).join('') : `<div class="bx-empty-big" style="grid-column:1/-1"><b>${all.length ? 'لا توجد نتائج مطابقة' : 'لا توجد دورات منشورة بعد'}</b>${all.length ? 'جرّب تغيير البحث أو الفلاتر.' : 'سنضيف الدورات هنا فور نشرها.'}</div>`;
       const cnt = $('.bx-count'); if (cnt) cnt.textContent = `${list.length} دورة`;
     }
