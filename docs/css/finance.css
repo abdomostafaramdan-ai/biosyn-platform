@@ -1,5 +1,5 @@
 /* Admin → «الحسابات» */
-.fn{display:grid;gap:16px}
+.fn{display:grid;gap:16px}.fn *,.fn *::before,.fn *::after{box-sizing:border-box}
 .fn-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
 .fn-months{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .fn-actions{display:flex;gap:8px}
@@ -108,6 +108,7 @@
 .fn-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:12px}
 .fn-form .bx-input,.fn-form .bx-select{flex:1 1 140px;min-width:0;height:42px;min-height:0;padding-block:0}
 .fn-form .bx-field{flex:1 1 160px;display:flex;flex-direction:column;gap:4px;margin:0}.fn-form .bx-field span{font-size:12px;color:var(--ink-muted)}
+.fn-form .bx-field .bx-input{flex:none;width:100%}
 .fn-target{margin-top:4px}
 
 @media (max-width:860px){.fn-hero{grid-template-columns:1fr}.fn-hero-main{border-inline-end:0;border-bottom:1px solid var(--line)}}

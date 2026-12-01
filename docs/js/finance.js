@@ -18,7 +18,8 @@
   const dim = (m) => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
   const GW = { manual: 'تحويل يدوي (إنستاباي / محفظة)', fawaterk: 'فواتيرك (أونلاين)', paymob: 'Paymob', kashier: 'Kashier', stripe: 'Stripe' };
   const CATS = ['إعلانات ممولة', 'أدوات وسيرفرات', 'رواتب وفريق', 'تصميم ومحتوى', 'تسجيل وتصوير', 'إيجار ومكتب', 'ضرائب ورسوم', 'أخرى'];
-  const C = { cash: '#c6f84a', earned: '#8ec9ff', profit: '#7ee7c8', loss: '#ff8a7a', cost: '#ff8a7a', muted: '#6c72b0', prev: '#8a8fc0', newc: '#c6f84a', ren: '#8ea2ff', target: '#ffc24d' };
+  const C0 = { cash: '#c6f84a', earned: '#8ec9ff', profit: '#7ee7c8', loss: '#ff8a7a', cost: '#ff8a7a', muted: '#6c72b0', prev: '#8a8fc0', newc: '#c6f84a', ren: '#8ea2ff', target: '#ffc24d' };
+  let C = C0;
   const KEY = 'biosyn.admin.finance';
   const pref = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) {} };
@@ -203,12 +204,30 @@
   }
 
   // ---------- page ----------
-  window.financeDashboard = async function (main) {
+  // platform adapter (admin page). The CRM passes its own with the same shape.
+  const PLATFORM = {
+    note: 'حسابات الفريق والتجارب مستبعدة',
+    load: () => sb.rpc('admin_finance', { p_months: 12 }),
+    addExpense: (m, x) => sb.insert('finance_expenses', { month: m + '-01', category: x.cat, amount_egp: x.v, note: x.note || '', recurring: !!x.rec }),
+    delExpense: (id) => sb.remove('finance_expenses', { id: 'eq.' + id }),
+    saveTarget: async (m, rev, subs) => {
+      const row = { revenue_egp: rev || null, subs: subs || null, updated_at: new Date().toISOString() };
+      const ex = await sb.one('finance_targets', { select: 'month', month: 'eq.' + m + '-01' });
+      if (ex) await sb.update('finance_targets', { month: 'eq.' + m + '-01' }, row); else await sb.insert('finance_targets', Object.assign({ month: m + '-01' }, row));
+    },
+    toast: (t) => ui.toast(t), err: (e) => arErr(e),
+  };
+  window.financeDashboard = async function (main, adapter) {
+    const A = Object.assign({}, PLATFORM, adapter || {});
     let data = null, sel = null;
+    // chart colours can be themed per host through CSS custom properties on the container
+    const cs = getComputedStyle(main), cv = (k) => (cs.getPropertyValue('--fn-c-' + k) || '').trim();
+    C = Object.fromEntries(Object.entries(C0).map(([k, v]) => [k, cv(k) || v]));
     const load = async () => {
       if (!data) main.innerHTML = '<div class="bx-loading">جارٍ تجهيز الحسابات…</div>';
-      try { data = await sb.rpc('admin_finance', { p_months: 12 }); }
-      catch (e) { main.innerHTML = `<div class="bx-formmsg err">${esc(arErr(e))}</div>`; return; }
+      try { data = await A.load(); }
+      catch (e) { main.innerHTML = `<div class="bx-formmsg err">${esc(A.err(e))}</div>`; return; }
+      if (!data || !data.months) { main.innerHTML = `<div class="bx-formmsg">${esc(A.empty || 'لا توجد بيانات بعد.')}</div>`; return; }
       render();
     };
     const render = () => {
@@ -227,14 +246,14 @@
       const contrib = f.ticket * (1 - N(data.instructor_pct) / 100) - (N(f.orders) ? N(f.fees) / N(f.orders) : 0);
       const breakeven = fixedCost && contrib > 0 ? Math.ceil(fixedCost / contrib) : null;
       const rep = data.repeat || {};
-      const kpi = (label, val, g, hint, cls = '', inv) => `<div class="fn-kpi ${cls}"><span>${label}</span><b>${val}</b><div>${gchip(g, { invert: inv })}<small>${hint || ''}</small></div></div>`;
+      const kpi = (label, val, g, hint, cls = '', inv) => `<div class="fn-kpi ${cls}"><span>${label}</span><b>${val}</b><div>${gchip(g, { invert: inv, empty: p ? 'لا توجد مقارنة' : 'أول شهر' })}<small>${hint || ''}</small></div></div>`;
       const vsTxt = f.cur ? `مقابل نفس الفترة من ${p ? mName(p.m) : 'الشهر السابق'}` : p ? `مقابل ${mName(p.m)}` : '';
 
       main.innerHTML = `
       <div class="fn">
         <header class="fn-head">
           <div>
-            <p class="bx-hint" style="margin:0">آخر تحديث ${esc(data.at)} بتوقيت القاهرة · حسابات الفريق والتجارب مستبعدة</p>
+            <p class="bx-hint" style="margin:0">آخر تحديث ${esc(data.at)} بتوقيت القاهرة · ${esc(A.note)}</p>
             <div class="fn-months" role="group" aria-label="اختر الشهر">${ms.map((m) => `<button type="button" class="bx-chip" data-m="${m.m}" aria-pressed="${m.m === sel}">${mFull(m.m)}${m.cur ? ' · الجاري' : ''}</button>`).join('')}</div>
           </div>
           <div class="fn-actions"><button type="button" class="bs-btn bs-btn-secondary bs-btn-sm" id="fn-csv">تصدير CSV</button><button type="button" class="bs-btn bs-btn-secondary bs-btn-sm" id="fn-ref">تحديث</button></div>
@@ -320,15 +339,15 @@
         <div class="fn-grid">
           <section class="bx-panel fn-panel">
             <div class="fn-ph"><h3>مصروفات ${mFull(f.m)}</h3><small class="bx-muted">${egp(f.other)}</small></div>
-            <ul class="fn-list fn-exp">${(f.expenses || []).map((x) => `<li><span>${esc(x.cat)}${x.rec ? ' <small class="fn-tag">ثابت</small>' : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><b>${egp(x.v)}</b><button type="button" class="bs-btn bs-btn-ghost bs-btn-sm" data-del="${x.id}" aria-label="حذف">حذف</button></li>`).join('') || '<li class="bx-muted">لا توجد مصروفات مسجلة لهذا الشهر.</li>'}</ul>
+            <ul class="fn-list fn-exp">${(f.expenses || []).map((x) => `<li><span>${esc(x.cat)}${x.rec ? ' <small class="fn-tag">ثابت</small>' : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><b>${egp(x.v)}</b>${x.lock ? `<small class="fn-tag" title="${esc(x.lock)}">تلقائي</small>` : `<button type="button" class="bs-btn bs-btn-ghost bs-btn-sm" data-del="${esc(x.id)}" aria-label="حذف">حذف</button>`}</li>`).join('') || '<li class="bx-muted">لا توجد مصروفات مسجلة لهذا الشهر.</li>'}</ul>
             <form class="fn-form" id="fn-exp">
-              <select class="bx-select" name="cat" aria-label="البند">${CATS.map((c) => `<option>${c}</option>`).join('')}</select>
+              <select class="bx-select" name="cat" aria-label="البند">${(A.cats || CATS).map((c) => `<option>${esc(c)}</option>`).join('')}</select>
               <input class="bx-input" name="amt" type="number" min="1" step="1" placeholder="المبلغ بالجنيه" required aria-label="المبلغ">
               <input class="bx-input" name="note" maxlength="200" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة">
               <label class="bx-check"><input type="checkbox" name="rec"><span>مصروف ثابت كل شهر</span></label>
               <button class="bs-btn bs-btn-primary bs-btn-sm" type="submit">إضافة مصروف</button>
             </form>
-            ${p && (p.expenses || []).some((x) => x.rec) && !(f.expenses || []).length ? `<button type="button" class="bs-btn bs-btn-secondary bs-btn-sm" id="fn-copy" style="margin-top:10px">نسخ المصروفات الثابتة من ${mName(p.m)}</button>` : ''}
+            ${p && (p.expenses || []).some((x) => x.rec && !x.lock) && !(f.expenses || []).some((x) => !x.lock) ? `<button type="button" class="bs-btn bs-btn-secondary bs-btn-sm" id="fn-copy" style="margin-top:10px">نسخ المصروفات الثابتة من ${mName(p.m)}</button>` : ''}
           </section>
           <section class="bx-panel fn-panel">
             <div class="fn-ph"><h3>هدف ${mFull(cm.m)}</h3></div>
@@ -378,29 +397,26 @@
       };
       $$('[data-del]', main).forEach((b) => (b.onclick = async () => {
         b.disabled = true;
-        try { await sb.remove('finance_expenses', { id: 'eq.' + b.dataset.del }); ui.toast('تم حذف المصروف.'); load(); } catch (e) { b.disabled = false; ui.toast(arErr(e)); }
+        try { await A.delExpense(b.dataset.del); A.toast('تم حذف المصروف.'); load(); } catch (e) { b.disabled = false; A.toast(A.err(e)); }
       }));
       $('#fn-exp', main).onsubmit = async (ev) => {
         ev.preventDefault(); const fd = new FormData(ev.target), amt = N(fd.get('amt'));
-        if (!(amt > 0)) return ui.toast('اكتب المبلغ.');
+        if (!(amt > 0)) return A.toast('اكتب المبلغ.');
         const btn = $('button[type=submit]', ev.target); btn.disabled = true;
-        try { await sb.insert('finance_expenses', { month: f.m + '-01', category: fd.get('cat'), amount_egp: amt, note: String(fd.get('note') || '').trim(), recurring: !!fd.get('rec') }); ui.toast('تمت إضافة المصروف.'); load(); }
-        catch (e) { btn.disabled = false; ui.toast(arErr(e)); }
+        try { await A.addExpense(f.m, { cat: fd.get('cat'), v: amt, note: String(fd.get('note') || '').trim(), rec: !!fd.get('rec') }); A.toast('تمت إضافة المصروف.'); load(); }
+        catch (e) { btn.disabled = false; A.toast(A.err(e)); }
       };
       const cp = $('#fn-copy', main);
       if (cp) cp.onclick = async () => {
         cp.disabled = true;
-        try { for (const x of p.expenses.filter((z) => z.rec)) await sb.insert('finance_expenses', { month: f.m + '-01', category: x.cat, amount_egp: x.v, note: x.note || '', recurring: true }); ui.toast('تم نسخ المصروفات الثابتة.'); load(); }
-        catch (e) { cp.disabled = false; ui.toast(arErr(e)); }
+        try { for (const x of p.expenses.filter((z) => z.rec && !z.lock)) await A.addExpense(f.m, { cat: x.cat, v: x.v, note: x.note || '', rec: true }); A.toast('تم نسخ المصروفات الثابتة.'); load(); }
+        catch (e) { cp.disabled = false; A.toast(A.err(e)); }
       };
       $('#fn-tgt', main).onsubmit = async (ev) => {
-        ev.preventDefault(); const fd = new FormData(ev.target), row = { revenue_egp: N(fd.get('rev')) || null, subs: N(fd.get('subs')) || null, updated_at: new Date().toISOString() };
+        ev.preventDefault(); const fd = new FormData(ev.target);
         const btn = $('button[type=submit]', ev.target); btn.disabled = true;
-        try {
-          const ex = await sb.one('finance_targets', { select: 'month', month: 'eq.' + cm.m + '-01' });
-          if (ex) await sb.update('finance_targets', { month: 'eq.' + cm.m + '-01' }, row); else await sb.insert('finance_targets', Object.assign({ month: cm.m + '-01' }, row));
-          ui.toast('تم حفظ الهدف.'); load();
-        } catch (e) { btn.disabled = false; ui.toast(arErr(e)); }
+        try { await A.saveTarget(cm.m, N(fd.get('rev')), N(fd.get('subs'))); A.toast('تم حفظ الهدف.'); load(); }
+        catch (e) { btn.disabled = false; A.toast(A.err(e)); }
       };
     }
     await load();
