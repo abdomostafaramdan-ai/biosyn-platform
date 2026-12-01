@@ -123,3 +123,4 @@
 }
 @media (prefers-reduced-motion:no-preference){.fn-wf-t i,.fn-prog i{transition:width .5s ease}}
 @media (max-width:560px){.fn-kpis{grid-template-columns:1fr 1fr;gap:8px}.fn-kpi{padding:12px}.fn-kpi>b{font-size:18px}}
+.fn-table th[scope=row],.fn-table thead th:first-child{position:sticky;inset-inline-start:0;background:var(--surface);z-index:1}
