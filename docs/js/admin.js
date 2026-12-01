@@ -48,10 +48,18 @@
 
 
   // ---------- two-step verification: an account with the authenticator set up must enter its code first ----------
-  async function mfaGate() {
+  async function mfaGate(force) {
     if (sb.mfa.aal() === 'aal2') return true;
+    const verified = (list) => (list || []).filter((f) => f.factor_type === 'totp' && f.status === 'verified');
     let fs = [];
-    try { fs = (await sb.mfa.factors()).filter((f) => f.factor_type === 'totp' && f.status === 'verified'); } catch { return true; }
+    // speed: the factors list saved with the session answers instantly; the network check runs in the background
+    // and shows the code screen if a device was added elsewhere (the database refuses admin data at aal1 anyway)
+    const cached = sb.user ? verified(sb.user.factors) : null;   // Supabase leaves "factors" out when there are none
+    if (!force && cached && !cached.length) {
+      sb.mfa.factors().then((list) => { if (verified(list).length) mfaGate(true); }).catch(() => {});
+      return true;
+    }
+    try { fs = verified(await sb.mfa.factors()); } catch { return true; }
     if (!fs.length) return true;
     $('#app').innerHTML = `<div class="bs-root"><form class="bx-panel" id="mfa-f" style="margin:80px auto;max-width:420px;padding:28px;text-align:center" autocomplete="off">
       <h3 style="margin:0 0 8px">التحقق بخطوتين</h3>
