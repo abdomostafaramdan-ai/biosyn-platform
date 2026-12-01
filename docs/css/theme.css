@@ -552,12 +552,13 @@ html[dir="rtl"] .in-tip{transform:translateX(50%)}
 .bs-hero-art .bs-orbit-dot, .bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after {
   position: absolute; top: 50% !important; left: 50% !important; bottom: auto !important; right: auto !important;
   width: var(--d) !important; height: var(--d) !important; margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
-  border-radius: 50%; transform: rotate(var(--a0)) translateX(var(--r)); animation: bx-orbit var(--t) linear infinite; will-change: transform; }
+  border-radius: 50%; transform: rotate(var(--a0)) translateX(var(--r)); animation: bx-orbit var(--t) linear infinite; will-change: transform;
+  background: var(--brand-lime) !important; box-shadow: 0 0 12px color-mix(in srgb, var(--brand-lime) 55%, transparent); }
 .bs-hero-art .bs-orbit-dot { --r: 50cqw; --d: 14px; --a0: -61deg; --t: 26s; }
 .bs-hero-art .bs-orbit-dot + .bs-orbit-dot { --d: 10px; --a0: 141deg; --t: 38s; animation-direction: reverse; }
 .bs-hero-art .bs-orbit-2 { opacity: 1; border-color: color-mix(in srgb, var(--line-strong) 50%, transparent); }
 .bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { content: ""; --r: 36cqw; }
-.bs-hero-art .bs-orbit-2::before { --d: 10px; --a0: 20deg; --t: 20s; background: var(--brand-lime); box-shadow: 0 0 12px color-mix(in srgb, var(--brand-lime) 60%, transparent); }
-.bs-hero-art .bs-orbit-2::after { --d: 8px; --a0: 200deg; --t: 30s; background: #fff; animation-direction: reverse; }
+.bs-hero-art .bs-orbit-2::before { --d: 10px; --a0: 20deg; --t: 20s; }
+.bs-hero-art .bs-orbit-2::after { --d: 8px; --a0: 200deg; --t: 30s; animation-direction: reverse; }
 @keyframes bx-orbit { from { transform: rotate(var(--a0)) translateX(var(--r)); } to { transform: rotate(calc(var(--a0) + 360deg)) translateX(var(--r)); } }
 @media (prefers-reduced-motion: reduce) { .bs-hero-art .bs-orbit-dot, .bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { animation: none; } }
