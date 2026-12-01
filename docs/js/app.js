@@ -562,7 +562,8 @@
     function fillSpecs() {
       if (!specSel) return;
       const f = FAC.find((x) => x.id === fac);
-      const extra = [...new Set(all.filter((c) => !fac || c.facs.has(fac)).flatMap((c) => [...c.specs]))];
+      const specsFor = (c) => (!fac ? [...c.specs] : [c.faculty === fac ? c.specialty : '', ...(c.course_faculties || []).filter((r) => r.faculty === fac).map((r) => r.specialty)]).filter(Boolean);   // only this faculty's specialties
+      const extra = [...new Set(all.filter((c) => !fac || c.facs.has(fac)).flatMap(specsFor))];
       const list = [...new Set([...(f ? f.specs : FAC.flatMap((x) => x.specs)), ...extra])].filter((x) => x !== ALL_SPECS);
       if (spec && !list.includes(spec)) spec = '';
       specSel.innerHTML = '<option value="">كل التخصصات</option>' + list.map((s) => `<option ${s === spec ? 'selected' : ''}>${esc(s)}</option>`).join('');
