@@ -546,19 +546,18 @@ html[dir="rtl"] .in-tip{transform:translateX(50%)}
 .bx-pcard-facts li svg { color: #c6f84a; }
 .bx-pcard-price b, .bx-pcard-price small { color: #fff; }
 
-/* hero: the two dots travel around the outer orbit line */
-.bs-hero-art { container-type: inline-size; }
-.bs-hero-art .bs-orbit-dot { top: 50% !important; left: 50% !important; bottom: auto !important; right: auto !important;
-  transform: rotate(var(--a0)) translateX(50cqw) translate(-50%, -50%); animation: bx-orbit var(--t, 28s) linear infinite; will-change: transform; }
-.bs-hero-art .bs-orbit-dot { --a0: -61deg; --t: 26s; }
-.bs-hero-art .bs-orbit-dot + .bs-orbit-dot { --a0: 141deg; --t: 38s; animation-direction: reverse; }
-@keyframes bx-orbit { from { transform: rotate(var(--a0)) translateX(50cqw) translate(-50%, -50%); } to { transform: rotate(calc(var(--a0) + 360deg)) translateX(50cqw) translate(-50%, -50%); } }
-@media (prefers-reduced-motion: reduce) { .bs-hero-art .bs-orbit-dot { animation: none; } }
-/* two more dots on the second circle (radius = 50% − 14% inset = 36% of the art box) */
+/* hero: dots travel exactly on the orbit lines. Each dot is centred on the art box (margin = −half its size),
+   then rotated and pushed out by the circle's radius: 50% of the box for the outer circle, 36% for the second (inset 14%). */
+.bs-hero-art { container-type: inline-size; width: 100%; }
+.bs-hero-art .bs-orbit-dot, .bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after {
+  position: absolute; top: 50% !important; left: 50% !important; bottom: auto !important; right: auto !important;
+  width: var(--d) !important; height: var(--d) !important; margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border-radius: 50%; transform: rotate(var(--a0)) translateX(var(--r)); animation: bx-orbit var(--t) linear infinite; will-change: transform; }
+.bs-hero-art .bs-orbit-dot { --r: 50cqw; --d: 14px; --a0: -61deg; --t: 26s; }
+.bs-hero-art .bs-orbit-dot + .bs-orbit-dot { --d: 10px; --a0: 141deg; --t: 38s; animation-direction: reverse; }
 .bs-hero-art .bs-orbit-2 { opacity: 1; border-color: color-mix(in srgb, var(--line-strong) 50%, transparent); }
-.bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { content: ""; position: absolute; top: 50%; left: 50%; border-radius: 50%;
-  transform: rotate(var(--a0)) translateX(36cqw) translate(-50%, -50%); animation: bx-orbit2 var(--t) linear infinite; will-change: transform; }
-.bs-hero-art .bs-orbit-2::before { --a0: 20deg; --t: 20s; width: 10px; height: 10px; background: var(--brand-lime); box-shadow: 0 0 12px color-mix(in srgb, var(--brand-lime) 60%, transparent); }
-.bs-hero-art .bs-orbit-2::after { --a0: 200deg; --t: 30s; width: 8px; height: 8px; background: #fff; animation-direction: reverse; }
-@keyframes bx-orbit2 { from { transform: rotate(var(--a0)) translateX(36cqw) translate(-50%, -50%); } to { transform: rotate(calc(var(--a0) + 360deg)) translateX(36cqw) translate(-50%, -50%); } }
-@media (prefers-reduced-motion: reduce) { .bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { animation: none; } }
+.bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { content: ""; --r: 36cqw; }
+.bs-hero-art .bs-orbit-2::before { --d: 10px; --a0: 20deg; --t: 20s; background: var(--brand-lime); box-shadow: 0 0 12px color-mix(in srgb, var(--brand-lime) 60%, transparent); }
+.bs-hero-art .bs-orbit-2::after { --d: 8px; --a0: 200deg; --t: 30s; background: #fff; animation-direction: reverse; }
+@keyframes bx-orbit { from { transform: rotate(var(--a0)) translateX(var(--r)); } to { transform: rotate(calc(var(--a0) + 360deg)) translateX(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .bs-hero-art .bs-orbit-dot, .bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { animation: none; } }
