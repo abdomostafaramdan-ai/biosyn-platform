@@ -45,3 +45,9 @@
 .bx-funnel i { height: 14px; border-radius: var(--radius-pill); background: var(--brand-gradient); display: block; }
 .bx-funnel b { text-align: end; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .bx-todaygrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bx-todaycard { padding: var(--space-4); } .bx-todaycard b { font-size: 28px; line-height: 36px; } }
+/* payments: bulk status change */
+.bx-bulkbar{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin:0 0 12px;border:1px solid var(--brand-lime);border-radius:12px;background:var(--surface-raised)}
+.bx-bulkbar[hidden]{display:none}
+.bx-bulkbar .bx-select{min-height:36px;padding-block:4px}
+.bx-table input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand-lime);cursor:pointer;vertical-align:middle}
+.bx-table td:first-child,.bx-table th:first-child{width:1%}

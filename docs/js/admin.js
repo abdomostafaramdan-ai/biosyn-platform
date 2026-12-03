@@ -335,6 +335,8 @@
       const inRange = (iso, from, to) => (!from || iso >= from) && (!to || iso.slice(0, 10) <= to);
       const canRefund = (p) => p && p.purpose === 'interactive_course' && p.status === 'paid' && daysLeft(p) > 0;
       const F = { tab: views._payTab || 'pay', q: '', status: '', kind: '', gw: '', from: '', to: '', rs: 'open' };
+      const SEL = new Set();   // payments ticked for a bulk status change
+      const ST = { paid: 'مدفوع', pending: 'بانتظار الدفع', failed: 'فشل', refunded: 'مسترد' };
       const csv = (name, head, data) => {
         const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
         const a = document.createElement('a');
@@ -370,14 +372,15 @@
           : `${common}${sel('rs', 'الحالة', [['open', 'مفتوحة (بانتظار قرار)'], ['all', 'الكل'], ['accepted', 'تم الاسترداد'], ['rejected', 'مرفوضة']], F.rs)}`;
       }
       function payTable(list) {
-        return D.table(['التاريخ', 'العميل', 'البند', 'السعر', 'الرسوم', 'البوابة', 'الحالة', ''], list.map((p) => {
+        const allOn = list.length && list.every((p) => SEL.has(p.id));
+        return D.table([isAdmin() ? `<input type="checkbox" id="psall" aria-label="تحديد كل العمليات الظاهرة" ${allOn ? 'checked' : ''}>` : '', 'التاريخ', 'العميل', 'البند', 'السعر', 'الرسوم', 'البوابة', 'الحالة', ''], list.map((p) => {
           const manual = p.gateway === 'manual' && p.status === 'pending' && isAdmin();
           const rq = refByPay[p.id];
           const act = manual ? `<button class="bx-linkbtn" data-ma="${p.id}">تأكيد الاستلام</button> · <button class="bx-linkbtn" data-mr="${p.id}" style="color:var(--danger-text)">رفض</button>`
             : rq && openRef(rq) ? `<button class="bx-linkbtn" data-goref="${rq.id}">طلب استرداد مفتوح ←</button>`
             : canRefund(p) && isAdmin() ? `<button class="bx-linkbtn" data-rf="${p.id}">استرداد</button>` : '';
           const del = isAdmin() ? `${act ? '<br>' : ''}<button class="bx-linkbtn" data-pdel="${p.id}" style="color:var(--danger-text)">حذف</button>` : '';
-          return [D.date(p.created_at), esc((p.profiles && p.profiles.full_name) || '—'), esc(itemOf(p)) + (p.receipt_no ? `<br><small class="bx-hint">إيصال ${p.receipt_no}</small>` : ''), (p.currency && p.currency !== 'EGP' ? `${paidTxt(p)}<br><small class="bx-hint">≈ ${D.money(p.amount_egp)}</small>` : D.money(p.amount_egp)) + (Number(p.discount_egp) ? `<br><small class="bx-hint">خصم ${D.money(p.discount_egp)}</small>` : ''), p.currency && p.currency !== 'EGP' ? paidTxt(p, 'fee') : D.money(p.fee_egp), (D.gw[p.gateway] || p.gateway) + (p.gateway === 'manual' ? `<br><small class="bx-hint">${({ instapay: 'إنستاباي', vodafone_cash: 'فودافون كاش', paypal: 'PayPal' })[p.manual_method] || ''} · <span class="bs-latin">${esc(p.manual_ref || '')}</span></small>${p.proof_path ? `<br><button class="bx-linkbtn" data-proof="${esc(p.proof_path)}">🧾 عرض سكرين التحويل</button>` : p.manual_method && p.manual_method !== 'paypal' ? '<br><small class="bx-hint">بدون سكرين (طلب قديم)</small>' : ''}` : ''), D.badge('pay', p.status), act + del];
+          return [isAdmin() ? `<input type="checkbox" data-psel="${p.id}" aria-label="تحديد" ${SEL.has(p.id) ? 'checked' : ''}>` : '', D.date(p.created_at), esc((p.profiles && p.profiles.full_name) || '—'), esc(itemOf(p)) + (p.receipt_no ? `<br><small class="bx-hint">إيصال ${p.receipt_no}</small>` : ''), (p.currency && p.currency !== 'EGP' ? `${paidTxt(p)}<br><small class="bx-hint">≈ ${D.money(p.amount_egp)}</small>` : D.money(p.amount_egp)) + (Number(p.discount_egp) ? `<br><small class="bx-hint">خصم ${D.money(p.discount_egp)}</small>` : ''), p.currency && p.currency !== 'EGP' ? paidTxt(p, 'fee') : D.money(p.fee_egp), (D.gw[p.gateway] || p.gateway) + (p.gateway === 'manual' ? `<br><small class="bx-hint">${({ instapay: 'إنستاباي', vodafone_cash: 'فودافون كاش', paypal: 'PayPal' })[p.manual_method] || ''} · <span class="bs-latin">${esc(p.manual_ref || '')}</span></small>${p.proof_path ? `<br><button class="bx-linkbtn" data-proof="${esc(p.proof_path)}">🧾 عرض سكرين التحويل</button>` : p.manual_method && p.manual_method !== 'paypal' ? '<br><small class="bx-hint">بدون سكرين (طلب قديم)</small>' : ''}` : ''), D.badge('pay', p.status), act + del];
         }), 'لا توجد مدفوعات بهذه التصفية');
       }
       function refCard(r) {
@@ -436,6 +439,48 @@
           };
         });
       }
+      function bulkBar() {
+        if (!isAdmin()) return '';
+        const n = SEL.size;
+        return `<div class="bx-bulkbar" ${n ? '' : 'hidden'} role="region" aria-label="تغيير حالة العمليات المحددة">
+          <b>${n} ${n === 1 ? 'عملية محددة' : 'عمليات محددة'}</b>
+          <label class="bx-hint" for="bs-to">غيّر الحالة إلى</label>
+          <select id="bs-to" class="bx-select" style="width:auto">${Object.entries(ST).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+          <button class="bs-btn bs-btn-primary bs-btn-sm" id="bs-go">تطبيق</button>
+          <button class="bs-btn bs-btn-ghost bs-btn-sm" id="bs-clr">إلغاء التحديد</button>
+        </div>`;
+      }
+      function statusModal(to) {
+        const list = [...SEL].map((id) => payById[id]).filter(Boolean), change = list.filter((p) => p.status !== to);
+        const fromPaid = change.filter((p) => p.status === 'paid'), toPaid = to === 'paid' ? change : [];
+        const manualRej = to === 'failed' ? change.filter((p) => p.gateway === 'manual' && p.status === 'pending') : [];
+        const fx = [
+          toPaid.length ? `هيتفعّل لـ <b>${toPaid.length}</b> ${toPaid.length === 1 ? 'عميل' : 'عملاء'} اللي اشتروه (اشتراك الباقة أو التسجيل في الدورة أو الاستشارة)، ويوصلهم إيميل التأكيد المعتاد.` : '',
+          fromPaid.length ? `هيتشال الوصول اللي فتحته <b>${fromPaid.length}</b> ${fromPaid.length === 1 ? 'عملية مدفوعة' : 'عمليات مدفوعة'} (الاشتراك أو التسجيل في الدورة)، وتطلع من إيرادات الـ CRM.` : '',
+          to === 'refunded' ? 'الحالة «مسترد» بتتسجل بس، ومش بترجّع الفلوس للعميل. رجّعها من بوابة الدفع أو من زرار «استرداد».' : '',
+          manualRej.length ? `${manualRej.length} تحويل يدوي معلّق هيوصل لأصحابه إيميل إن التحويل ما اتأكدش.` : '',
+          change.length < list.length ? `${list.length - change.length} عملية حالتها «${ST[to]}» أصلًا ومش هتتغير.` : '',
+        ].filter(Boolean);
+        ui.modal(`<h3>تغيير الحالة إلى «${ST[to]}»</h3>
+          <p style="margin:0 0 8px">${change.length} ${change.length === 1 ? 'عملية' : 'عمليات'}: ${change.slice(0, 6).map((p) => esc((p.profiles && p.profiles.full_name) || '—') + ' · ' + esc(itemOf(p)) + ' · ' + D.money(p.amount_egp)).join('<br>')}${change.length > 6 ? `<br>و${change.length - 6} غيرهم` : ''}</p>
+          ${fx.length ? `<ul style="margin:0 0 10px;padding-inline-start:20px">${fx.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
+          <div class="bx-field"><label for="bs-note">ملاحظة (اختياري، بتتحفظ في السجل)</label><input id="bs-note" class="bx-input" maxlength="300" placeholder="مثال: الدفع اتأكد من كشف فواتيرك"></div>
+          <div class="bx-formmsg" aria-live="polite"></div>
+          <div class="bx-modal-actions"><button class="bs-btn bs-btn-primary" data-go ${change.length ? '' : 'disabled'}>تأكيد التغيير</button><button class="bs-btn bs-btn-ghost" data-x>إلغاء</button></div>`, (m, close) => {
+          $('[data-x]', m).onclick = close;
+          const go = $('[data-go]', m), msg = $('.bx-formmsg', m);
+          go.onclick = async () => {
+            go.disabled = true;
+            try {
+              const r = await sb.rpc('admin_set_payment_status', { p_payments: change.map((p) => p.id), p_status: to, p_note: $('#bs-note', m).value.trim() });
+              const sk = (r.skipped || []).filter((x) => x.why !== 'same');
+              close(); SEL.clear();
+              ui.toast(`اتغيرت حالة ${r.changed} ${r.changed === 1 ? 'عملية' : 'عمليات'}.` + (sk.length ? ` ${sk.length} ما اتغيرتش: ${sk.some((x) => x.why === 'month_closed') ? 'شهرها اتقفل وأرباح المحاضرين اتحسبت' : 'اتستخدمت في مكافأة إحالة'}.` : ''), sk.length ? 'err' : undefined);
+              D.reload();
+            } catch (e) { go.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = arErr(e); }
+          };
+        });
+      }
       function draw() {
         views._payTab = F.tab;
         const pl = F.tab === 'pay' ? payList() : null, rl = F.tab === 'ref' ? refList() : null, nOpen = refs.filter(openRef).length;
@@ -446,7 +491,7 @@
           </div>
           <div class="bx-payfilters">${filters()}<div class="bx-field bx-pf-act"><span class="bx-hint">&nbsp;</span><span class="bx-btnrow"><button class="bs-btn bs-btn-ghost bs-btn-sm" id="pclr">مسح الفلاتر</button><button class="bs-btn bs-btn-secondary bs-btn-sm" id="pcsv">تحميل Excel</button></span></div></div>
           ${F.tab === 'pay'
-            ? D.panel(`المدفوعات`, payTable(pl), `<span class="bx-hint">${pl.length} عملية · ${D.money(paidSum(pl.filter((p) => p.status === 'paid')))} مدفوع</span>`)
+            ? D.panel(`المدفوعات`, bulkBar() + payTable(pl), `<span class="bx-hint">${pl.length} عملية · ${D.money(paidSum(pl.filter((p) => p.status === 'paid')))} مدفوع</span>`)
             : `<p class="bx-hint" style="margin:0 0 12px">الاسترداد متاح للدورات التفاعلية فقط، خلال 7 أيام من الدفع. يعيد التنفيذ المبلغ عبر البوابة ويلغي تسجيل الطالب، ويصل الطالب بريد إلكتروني بالقرار.</p>
                <div id="rl" style="display:grid;gap:12px">${rl.length ? rl.map(refCard).join('') : `<div class="bx-empty-big"><b>${F.rs === 'open' ? 'لا توجد طلبات استرداد معلّقة' : 'لا توجد طلبات بهذه التصفية'}</b></div>`}</div>`}`;
         wire();
@@ -471,6 +516,11 @@
           try { await sb.rpc('admin_review_manual', { p_payment: id, p_approve: ok }); ui.toast(ok ? 'تم التأكيد والتفعيل.' : 'تم الرفض.'); D.reload(); } catch (e) { ui.toast(arErr(e), 'err'); }
         }));
         $$('[data-pdel]', main).forEach((b) => (b.onclick = () => deletePayment(payById[b.dataset.pdel])));
+        const syncBar = () => { const bar = $('.bx-bulkbar', main); if (!bar) return; bar.hidden = !SEL.size; $('b', bar).textContent = `${SEL.size} ${SEL.size === 1 ? 'عملية محددة' : 'عمليات محددة'}`; const all = $('#psall', main), vis = $$('[data-psel]', main); if (all) all.checked = vis.length && vis.every((c) => c.checked); };
+        $$('[data-psel]', main).forEach((c) => (c.onchange = () => { c.checked ? SEL.add(c.dataset.psel) : SEL.delete(c.dataset.psel); syncBar(); }));
+        const all = $('#psall', main); if (all) all.onchange = () => { $$('[data-psel]', main).forEach((c) => { c.checked = all.checked; all.checked ? SEL.add(c.dataset.psel) : SEL.delete(c.dataset.psel); }); syncBar(); };
+        const bgo = $('#bs-go', main); if (bgo) bgo.onclick = () => SEL.size && statusModal($('#bs-to', main).value);
+        const bclr = $('#bs-clr', main); if (bclr) bclr.onclick = () => { SEL.clear(); $$('[data-psel]', main).forEach((c) => (c.checked = false)); syncBar(); };
         $$('[data-rf]', main).forEach((b) => (b.onclick = async () => {
           if (!confirm('تنفيذ الاسترداد وإلغاء تسجيل الطالب في الدورة؟')) return;
           b.disabled = true;
