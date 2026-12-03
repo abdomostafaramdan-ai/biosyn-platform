@@ -96,9 +96,13 @@ Deno.serve(withCors(async (req) => {
         webhookBase: `${Deno.env.get('SUPABASE_URL')}/functions/v1`,
       });
       if (res.gatewayRef) {
-        await sb.from('payments').update({ gateway_ref: res.gatewayRef }).eq('id', p.id);
-        // Fawaterk hands back the same open invoice on a retry: the older attempt is superseded by this one
-        if (gw === 'fawaterk') await sb.from('payments').update({ status: 'failed' }).eq('gateway', 'fawaterk').eq('status', 'pending').eq('gateway_ref', res.gatewayRef).neq('id', p.id);
+        // Fawaterk hands back the same open invoice on a retry: the older attempt is superseded by this one.
+        // Release the invoice number from it first (gateway_ref is unique), then give it to this attempt, so the
+        // payment the customer completes is always the one holding the invoice.
+        if (gw === 'fawaterk') await sb.from('payments').update({ status: 'failed', gateway_ref: null }).eq('gateway', 'fawaterk').in('status', ['pending', 'failed'])
+          .eq('gateway_ref', res.gatewayRef).neq('id', p.id);
+        const { error: re } = await sb.from('payments').update({ gateway_ref: res.gatewayRef }).eq('id', p.id);
+        if (re) console.error('could not store gateway_ref', p.id, res.gatewayRef, re.message);
       }
       return json({ url: res.url, payment_id: p.id, currency: cur, price: region ? localAmt : Number(p.amount_egp), list_price: Number(p.list_price_egp ?? p.amount_egp), discount: Number(p.discount_egp ?? 0), fee: g.fee, total: g.total });
     } catch (e) {
