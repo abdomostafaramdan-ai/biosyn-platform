@@ -597,7 +597,7 @@ def llms(d, courses, topics, teachers):
     plans = d['plans']
     L = [f'# {BRAND}', '', '> منصة مصرية للتعليم العلمي والطبي باللغة العربية (biosyneg.com): دورات مسجلة باشتراك واحد، وبرامج تفاعلية مباشرة، واستشارات وخدمات بحثية، وشهادات إتمام قابلة للتحقق. Egyptian EdTech platform for life-science, medical and bioinformatics education in Arabic.', '',
          '## Key facts', f'- Website: {SITE}', f'- Contact: {CONTACT}', '- Language: Arabic explanations, scientific terms kept in English',
-         '- Audience: students, graduates and researchers of science, biotechnology, pharmacy, medicine, dentistry, veterinary, agriculture and applied health sciences faculties in Egypt and the Arab region',
+         '- Audience: students, graduates and researchers of science, biotechnology, pharmacy, medicine, dentistry, veterinary, nursing, agriculture and applied health sciences faculties in Egypt and the Arab region',
          '- Recorded courses: all included in one subscription; the subscription does not renew automatically',
          '- Interactive courses: live online sessions with separate fees; refundable within 7 days of payment',
          '- Certificates: every completed course issues a Biosyn Eg certificate of completion with an ID and QR code, verifiable at ' + SITE + '/verify.html',
