@@ -44,9 +44,21 @@ async function gemini(key: string, system: string, user: string, jsonOut: boolea
   return null;
 }
 
-const ncbi = (path: string) => {
+// NCBI rate-limits shared cloud IPs (429) without an API key: retry with a short backoff instead of returning "no papers".
+const ncbi = async (path: string): Promise<Response> => {
   const k = Deno.env.get('NCBI_API_KEY');
-  return fetch(EU + path + '&tool=labx_biosyneg&email=contact@biosyneg.com' + (k ? '&api_key=' + k : ''));
+  const url = EU + path + '&tool=labx_biosyneg&email=contact@biosyneg.com' + (k ? '&api_key=' + k : '');
+  let r: Response | null = null;
+  for (let i = 0; i < 4; i++) {
+    try { r = await fetch(url); } catch { r = null; }
+    if (r && r.ok) {
+      if (!path.startsWith('esearch')) return r;
+      const t = await r.text();                          // esearch can answer 200 with an error body when throttled
+      if (!/"ERROR"|API rate limit/i.test(t)) return new Response(t, { status: 200 });
+    }
+    await new Promise((res) => setTimeout(res, 600 * (i + 1)));
+  }
+  return r ?? new Response('', { status: 503 });
 };
 async function pmSearch(term: string, n = 8): Promise<string[]> {
   if (!term) return [];
