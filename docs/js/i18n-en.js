@@ -905,6 +905,7 @@ window.I18N_EN = {
 "كلية طب الأسنان": "Faculty of Dentistry",
 "كلية تكنولوجيا العلوم الصحية التطبيقية": "Faculty of Applied Health Sciences Technology",
 "كل الكليات": "All faculties",
+"دورات من تخصصات قريبة": "Courses from related specialties",
 "الكلية": "Faculty",
 "الكلية والتخصص": "Faculty & specialty",
 "التخصص": "Specialty",

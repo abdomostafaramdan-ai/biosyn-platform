@@ -594,13 +594,20 @@
       let list = all.filter((c) => (!t || (c.title + ' ' + c.inst).toLowerCase().includes(t)) && (!fac || c.facs.has(fac) || c.fac === 'all') && (!spec || c.specs.has(spec) || c.specialty === ALL_SPECS) && (!levels.length || (LEVEL_SPAN[c.level] || [c.level]).some((l) => levels.includes(l))) && (!sel || !sel.value || c.inst === sel.value));
       const s = sort ? sort.selectedIndex : 0;
       if (s === 3) list.sort((a, b) => a.title.localeCompare(b.title)); else if (s === 2) list.reverse();
-      // a faculty is chosen: its core courses first, then those needing a prerequisite, then the related ones
-      else if (fac) {
-        const rank = (c) => { if (c.faculty === fac) return 0; const r = (c.course_faculties || []).filter((x) => x.faculty === fac).map((x) => ({ direct: 0, prereq: 1, related: 2 }[x.fit] ?? 1)); return r.length ? Math.min(...r) : 1; };
-        list = list.map((c, i) => [rank(c), i, c]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map((x) => x[2]);
+      // a faculty is chosen: show its own courses (core, or after a prerequisite); courses from neighbouring
+      // specialties go in a separate, clearly labelled block underneath instead of mixing into the results
+      const rank = (c) => { if (c.faculty === fac) return 0; const r = (c.course_faculties || []).filter((x) => x.faculty === fac).map((x) => ({ direct: 0, prereq: 1, related: 2 }[x.fit] ?? 1)); return r.length ? Math.min(...r) : 1; };
+      let near = [];
+      if (fac) {
+        const ranked = list.map((c, i) => [rank(c), i, c]);
+        if (s !== 2 && s !== 3) ranked.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+        near = ranked.filter((x) => x[0] === 2).map((x) => x[2]);
+        list = ranked.filter((x) => x[0] < 2).map((x) => x[2]);
       }
-      grid.innerHTML = list.length ? list.map((c) => courseCard(c, c.inst, c.n)).join('') : `<div class="bx-empty-big" style="grid-column:1/-1"><b>${all.length ? 'لا توجد نتائج مطابقة' : 'لا توجد دورات منشورة بعد'}</b>${all.length ? 'جرّب تغيير البحث أو الفلاتر.' : 'سنضيف الدورات هنا فور نشرها.'}</div>`;
-      const cnt = $('.bx-count'); if (cnt) cnt.textContent = `${list.length} دورة`;
+      const facName = fac ? ((FAC.find((f) => f.id === fac) || {}).name || '') : '';
+      grid.innerHTML = (list.length ? list.map((c) => courseCard(c, c.inst, c.n)).join('') : (near.length ? `<div class="bx-empty-big" style="grid-column:1/-1"><b>لا توجد دورات أساسية لـ${esc(facName)} بهذه الفلاتر بعد</b>شوف الدورات المناسبة للتخصصات القريبة تحت.</div>` : `<div class="bx-empty-big" style="grid-column:1/-1"><b>${all.length ? 'لا توجد نتائج مطابقة' : 'لا توجد دورات منشورة بعد'}</b>${all.length ? 'جرّب تغيير البحث أو الفلاتر.' : 'سنضيف الدورات هنا فور نشرها.'}</div>`))
+        + (near.length ? `<div class="bx-near-head" style="grid-column:1/-1;margin-top:var(--space-6,24px);padding-top:var(--space-5,20px);border-top:1px solid var(--line,rgba(255,255,255,.12))"><h3 style="margin:0 0 4px;font-size:20px">دورات من تخصصات قريبة</h3><p style="margin:0;opacity:.75;font-size:14px">مش أساسية لـ${esc(facName)}، لكنها مفيدة لو حابب توسّع معرفتك.</p></div>` + near.map((c) => courseCard(c, c.inst, c.n)).join('') : '');
+      const cnt0 = $('.bx-count'); if (cnt0) cnt0.textContent = fac ? `${list.length} دورة لـ${facName}` + (near.length ? ` + ${near.length} من تخصصات قريبة` : '') : `${list.length} دورة`;
     }
     [q, sel, sort, ...lv].forEach((el) => el && el.addEventListener('input', draw));
     const go = $('.bx-pagehead .bs-btn-primary'); if (go) go.addEventListener('click', draw);
