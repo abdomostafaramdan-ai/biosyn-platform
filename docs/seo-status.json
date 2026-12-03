@@ -1,6 +1,6 @@
 {
- "built_at": "2026-12-02T11:07:30+00:00",
- "sitemap_urls": 65,
+ "built_at": "2026-12-03T01:17:08+00:00",
+ "sitemap_urls": 66,
  "indexable": [
   {
    "slug": "introduction-to-immunology",
@@ -129,6 +129,11 @@
    "id": "health_tech",
    "name": "كلية تكنولوجيا العلوم الصحية التطبيقية",
    "courses": 9
+  },
+  {
+   "id": "nursing",
+   "name": "كلية التمريض",
+   "courses": 9
   }
  ],
  "teachers": [
@@ -174,5 +179,5 @@
   }
  ],
  "ai_training": true,
- "changed": 65
+ "changed": 66
 }

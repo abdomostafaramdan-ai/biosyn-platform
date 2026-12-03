@@ -6,13 +6,13 @@
 - Website: https://biosyneg.com
 - Contact: contact@biosyneg.com
 - Language: Arabic explanations, scientific terms kept in English
-- Audience: students, graduates and researchers of science, biotechnology, pharmacy, medicine, dentistry, veterinary, agriculture and applied health sciences faculties in Egypt and the Arab region
+- Audience: students, graduates and researchers of science, biotechnology, pharmacy, medicine, dentistry, veterinary, nursing, agriculture and applied health sciences faculties in Egypt and the Arab region
 - Recorded courses: all included in one subscription; the subscription does not renew automatically
 - Interactive courses: live online sessions with separate fees; refundable within 7 days of payment
 - Certificates: every completed course issues a Biosyn Eg certificate of completion with an ID and QR code, verifiable at https://biosyneg.com/verify
 - Payment in Egypt: cards, mobile wallets (e.g. Vodafone Cash), Fawry, InstaPay; international payments available
 - Founded: 2020, by Abdo Mostafa (B.Sc. in Science)
-- Served: more than 20,205 students, researchers and university staff in 39 countries
+- Served: more than 20,210 students, researchers and university staff in 39 countries
 - About page: https://biosyneg.com/about
 
 - 20 ألف طالب
@@ -52,6 +52,7 @@
 - [كلية الطب البيطري](https://biosyneg.com/topic-veterinary)
 - [كلية طب الأسنان](https://biosyneg.com/topic-dentistry)
 - [كلية تكنولوجيا العلوم الصحية التطبيقية](https://biosyneg.com/topic-health_tech)
+- [كلية التمريض](https://biosyneg.com/topic-nursing)
 
 ## Instructors
 - [د. أحمد سيد](https://biosyneg.com/teacher-ahmed-said): محاضر علم الأجنة، كلية العلوم، جامعة الأزهر، أسيوط، مصر
