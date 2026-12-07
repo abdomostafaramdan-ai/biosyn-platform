@@ -148,3 +148,10 @@
 .bx-social a:hover, .bx-social a:focus-visible { color: #0b1033; background: #c6f84a; border-color: #c6f84a; }
 @media (max-width: 900px) { .bx-newsband-in { padding: var(--space-8) var(--space-4); } .bx-newsband-t b { font-size: 19px; line-height: 30px; } }
 @media (max-width: 420px) { .bx-newsform { grid-template-columns: minmax(0, 1fr); } }
+
+/* offer box on course pages (an unlisted offer plan that is on sale, e.g. the New Year offer) */
+.bx-offerbox{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:14px 16px;border:1.5px solid var(--brand-lime);border-radius:var(--radius-md);background:var(--tint-lime,rgba(198,248,74,.08));color:var(--ink);text-decoration:none;transition:transform .15s ease}
+.bx-offerbox:hover{transform:translateY(-2px)}
+.bx-offerbox b{font-family:var(--font-display);font-size:16px;color:var(--accent-text)}
+.bx-offerbox span{font-size:14px;line-height:1.7;color:var(--ink)}
+.bx-offerbox em{font-style:normal;font-size:13px;font-weight:600;color:var(--accent-text)}

@@ -77,7 +77,7 @@ def load(fixture):
             'courses': rest(url, key, 'courses?select=*,lectures(title,position,duration_seconds,is_preview),course_faculties(faculty,specialty,fit)&status=eq.published&order=created_at'),
             'faculties_override': ((rest(url, key, 'site_content?select=data&key=eq.faculties') or [{}])[0]).get('data'),
             'featured_instructors': rest(url, key, 'featured_instructors?select=id,name,name_en,slug,title,degree,specialty,bio,experience,publications,links,photo_url,photo_alt,profile_id,visible,faculty'),
-            'plans': rest(url, key, 'plans?select=code,name,price_egp,old_price_egp,intl_price,duration_months&active=eq.true&order=duration_months'),
+            'plans': rest(url, key, 'plans?select=code,name,price_egp,old_price_egp,intl_price,duration_months&active=eq.true&listed=eq.true&order=duration_months'),
             'posts': rest(url, key, 'posts?select=slug,title,excerpt,body,tag,published_at,updated_at&published=eq.true&order=published_at.desc'),
             'settings': (rest(url, key, 'seo_settings?select=data,rebuild_requested_at&id=eq.1') or [{}])[0],
             'fp': rpc(url, key, 'seo_fingerprint'),

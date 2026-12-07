@@ -63,6 +63,15 @@
       !function (f, b, e, v, n, t, x) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; x = b.getElementsByTagName(e)[0]; x.parentNode.insertBefore(t, x); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
       fbq('init', pixel); fbq('track', 'PageView');
     }
+    // TikTok and Snapchat pixels: inactive until TIKTOK_PIXEL_ID / SNAP_PIXEL_ID are saved
+    if (s.tiktok_pixel && !window.ttq) {
+      !function (w, d, t) { w.TiktokAnalyticsObject = t; const q = w[t] = w[t] || []; q.methods = ['page', 'track', 'identify', 'instances', 'debug', 'on', 'off', 'once', 'ready', 'alias', 'group', 'enableCookie', 'disableCookie']; q.setAndDefer = function (o, m) { o[m] = function () { o.push([m].concat([].slice.call(arguments, 0))); }; }; q.methods.forEach((m) => q.setAndDefer(q, m)); q.load = function (id) { const s2 = d.createElement('script'); s2.async = true; s2.src = 'https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=' + encodeURIComponent(id) + '&lib=' + t; d.head.appendChild(s2); }; }(window, document, 'ttq');
+      ttq.load(s.tiktok_pixel); ttq.page();
+    }
+    if (s.snap_pixel && !window.snaptr) {
+      !function (e, t, n) { if (e.snaptr) return; const a = e.snaptr = function () { a.handleRequest ? a.handleRequest.apply(a, arguments) : a.queue.push(arguments); }; a.queue = []; const r = t.createElement('script'); r.async = true; r.src = n; t.head.appendChild(r); }(window, document, 'https://sc-static.net/scevent.min.js');
+      snaptr('init', s.snap_pixel, {}); snaptr('track', 'PAGE_VIEW');
+    }
     if (ga && !window.gtag) {
       const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga); document.head.appendChild(sc);
       window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date());
@@ -85,6 +94,20 @@
         else if (name === 'purchase') fbq('track', 'Purchase', { value: d.value, currency: 'EGP' }, { eventID: d.id }); // same id as the server-side event => de-duplicated
         else if (name === 'sign_up') fbq('track', 'CompleteRegistration');
         else if (name === 'lead') fbq('track', 'Lead', { content_name: d.type });
+      }
+      if (window.ttq) {
+        const tv = d.value != null ? { value: Number(d.value), currency: 'EGP' } : {};
+        if (name === 'view_content') ttq.track('ViewContent', { contents: [{ content_id: String(d.id || ''), content_name: d.item }], content_type: 'product' });
+        else if (name === 'begin_checkout') ttq.track('InitiateCheckout', Object.assign({ contents: [{ content_id: String(d.id || ''), content_name: d.item }] }, tv));
+        else if (name === 'purchase') ttq.track('CompletePayment', tv, { event_id: d.id });
+        else if (name === 'sign_up') ttq.track('CompleteRegistration');
+        else if (name === 'lead') ttq.track('Contact');
+      }
+      if (window.snaptr) {
+        if (name === 'view_content') snaptr('track', 'VIEW_CONTENT', { item_ids: [String(d.id || '')] });
+        else if (name === 'begin_checkout') snaptr('track', 'START_CHECKOUT', { price: Number(d.value) || 0, currency: 'EGP', item_ids: [String(d.id || '')] });
+        else if (name === 'purchase') snaptr('track', 'PURCHASE', { price: Number(d.value) || 0, currency: 'EGP', transaction_id: String(d.id || '') });
+        else if (name === 'sign_up') snaptr('track', 'SIGN_UP');
       }
       if (window.gtag) {
         if (name === 'view_content') gtag('event', 'view_item', { items: [{ item_id: d.id, item_name: d.item }] });
@@ -300,7 +323,7 @@
       <p><b>${esc(target.title)}</b> · ${priceTxt(target.price, R, target.intl)}</p>
       <div role="radiogroup" aria-label="بوابة الدفع" style="display:grid;gap:10px"><div class="bx-loading" data-gwload>جارٍ تحميل طرق الدفع…</div></div>
       <div data-manual hidden class="bx-banner" style="display:block;margin-top:10px"></div>
-      <div class="bx-coupon" style="margin:14px 0 4px" ${target.consultation ? 'hidden' : ''}><label class="bx-hint" for="cpn" style="display:block;margin-bottom:6px">هل لديك كود خصم؟</label><div style="display:flex;gap:8px"><input id="cpn" class="bx-input" dir="ltr" autocomplete="off" placeholder="WELCOME20" style="flex:1"><button type="button" class="bs-btn bs-btn-secondary" data-cpn>تطبيق</button></div><div class="bx-formmsg" data-cpnmsg aria-live="polite"></div></div>
+      <div class="bx-coupon" style="margin:14px 0 4px" ${target.consultation || target.nocoupon ? 'hidden' : ''}><label class="bx-hint" for="cpn" style="display:block;margin-bottom:6px">هل لديك كود خصم؟</label><div style="display:flex;gap:8px"><input id="cpn" class="bx-input" dir="ltr" autocomplete="off" placeholder="WELCOME20" style="flex:1"><button type="button" class="bs-btn bs-btn-secondary" data-cpn>تطبيق</button></div><div class="bx-formmsg" data-cpnmsg aria-live="polite"></div></div>
       <p class="bx-hint">تُضاف رسوم بوابة الدفع على المبلغ، وتظهر لك قيمتها النهائية في صفحة الدفع.${loc ? ` الأسعار ظاهرة بعملة ${esc(R.name || 'بلدك')} (${esc(R.currency)}).` : ''} ${target.note || ''} بالمتابعة فأنت توافق على <a class="bx-link" href="terms.html" target="_blank">الشروط</a> و<a class="bx-link" href="refund.html" target="_blank">سياسة الاسترداد</a>.</p>
       <div class="bx-formmsg" aria-live="polite"></div>
       <div class="bx-modal-actions"><button type="button" class="bs-btn bs-btn-primary" data-go>متابعة للدفع</button><button type="button" class="bs-btn bs-btn-ghost" data-x>إلغاء</button></div>`,
@@ -352,10 +375,10 @@
         drawManual();
       });
       const cm = $('[data-cpnmsg]', m), priceEl = $('p b', m).parentElement;
-      let saved = ''; try { saved = localStorage.getItem('biosyn.code') || sessionStorage.getItem('biosyn.promo') || ''; } catch {}
+      let saved = ''; try { saved = target.nocoupon ? '' : localStorage.getItem('biosyn.code') || sessionStorage.getItem('biosyn.promo') || ''; } catch {}
       if (saved) setTimeout(() => { $('#cpn', m).value = saved; $('[data-cpn]', m).click(); try { sessionStorage.removeItem('biosyn.promo'); } catch {} }, 0);
       // no code of their own: while an offer is live (admin → النافذة الإعلانية, with a promo code) it is filled in and applied for them
-      else if (!target.consultation) (async () => {
+      else if (!target.consultation && !target.nocoupon) (async () => {
         try {
           const r = await sb.get('site_content', { select: 'data', key: 'eq.promo_popup' }), d = r && r[0] && r[0].data;
           if (!d || !d.on || !d.promo_code || !document.body.contains(m) || $('#cpn', m).value) return;
@@ -423,7 +446,7 @@
   async function hydratePlans(Rforced) {
     const cards = $$('.bs-plan');
     if (!cards.length) return;
-    let plans; try { plans = await sb.get('plans', { select: '*', active: 'eq.true', order: 'duration_months' }); } catch { return; }
+    let plans; try { plans = await sb.get('plans', { select: '*', active: 'eq.true', listed: 'eq.true', order: 'duration_months' }); } catch { return; }
     // render now with the last known region (Egypt for first-time visitors); re-render only if the geo lookup says otherwise
     const R = Rforced || REGION_CACHED() || EG_REGION;
     if (!Rforced) REGION.then((r) => { if (r && r.currency !== R.currency) hydratePlans(r); });
