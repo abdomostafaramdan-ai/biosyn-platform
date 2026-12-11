@@ -562,3 +562,24 @@ html[dir="rtl"] .in-tip{transform:translateX(50%)}
 .bs-hero-art .bs-orbit-2::after { --d: 8px; --a0: 200deg; --t: 30s; animation-direction: reverse; }
 @keyframes bx-orbit { from { transform: rotate(var(--a0)) translateX(var(--r)); } to { transform: rotate(calc(var(--a0) + 360deg)) translateX(var(--r)); } }
 @media (prefers-reduced-motion: reduce) { .bs-hero-art .bs-orbit-dot, .bs-hero-art .bs-orbit-2::before, .bs-hero-art .bs-orbit-2::after { animation: none; } }
+
+/* ---- promo popup, Biosyn brand (navy card, lime accent, everything centred) ---- */
+.bx-promo-overlay{background:rgba(1,2,30,.72)}
+.bx-promo-overlay .bx-promo{max-width:420px;border-radius:26px;background:#080b42;border:1px solid #22276a;box-shadow:0 30px 80px rgba(0,0,20,.6),0 0 0 1px rgba(198,248,74,.08) inset;font-family:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;text-align:center}
+.bx-promo-overlay .bx-promo-glow{top:-120px;bottom:auto;width:420px;height:260px;background:radial-gradient(circle,rgba(198,248,74,.22),transparent 68%);filter:blur(20px)}
+.bx-promo-overlay .bx-promo-wm{position:absolute;width:300px;height:300px;inset-inline-end:-110px;bottom:-120px;background:url(../img/biosyn-mark.png?v=6e76ce27) center/contain no-repeat;opacity:.07;transform:rotate(-16deg);pointer-events:none}
+.bx-promo-overlay .bx-promo-x{top:14px;inset-inline-start:auto;inset-inline-end:14px;width:36px;height:36px;background:rgba(255,255,255,.08);color:#aeb3d9}
+.bx-promo-overlay .bx-promo-x:hover{background:rgba(255,255,255,.16);color:#fff}
+.bx-promo-overlay .bx-promo-x:focus-visible,.bx-promo-overlay .bx-promo-cta:focus-visible{outline:2px solid #c6f84a;outline-offset:3px}
+.bx-promo-overlay .bx-promo-body{display:flex;flex-direction:column;align-items:center;gap:0;padding:38px 30px 28px}
+.bx-promo-overlay .bx-promo-logo{display:block;height:40px;width:auto;margin:0 auto 22px}
+.bx-promo-overlay .bx-promo-tag{display:inline-block;margin:0 0 14px;padding:5px 16px;border-radius:999px;background:#c6f84a;color:#010232;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;text-shadow:none;line-height:1.5}
+.bx-promo-overlay .bx-promo-disc{margin:0 0 10px;color:#f4f6ff;font-size:32px;font-weight:700;line-height:1.35;text-shadow:none}
+.bx-promo-overlay .bx-promo-sub{margin:0 0 22px;max-width:30ch;color:#aeb3d9;font-size:16px;font-weight:400;line-height:1.75}
+.bx-promo-overlay .bx-promo-code{border-color:rgba(198,248,74,.4);background:rgba(198,248,74,.08);color:#f4f6ff}
+.bx-promo-overlay .bx-promo-code b{color:#c6f84a}
+.bx-promo-overlay .bx-promo-cta{display:block;box-sizing:border-box;width:100%;padding:15px 24px;border-radius:14px;background:#c6f84a;color:#010232;font-size:17px;font-weight:700;text-decoration:none;box-shadow:0 10px 30px rgba(198,248,74,.22)}
+.bx-promo-overlay .bx-promo-cta:hover{transform:translateY(-2px);background:#b2ea2c;box-shadow:0 14px 34px rgba(198,248,74,.3)}
+.bx-promo-overlay .bx-promo-exp{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:16px 0 0;color:#8a8fc0;font-size:14px;font-weight:500}
+@media (max-width:480px){.bx-promo-overlay .bx-promo-body{padding:34px 20px 22px}.bx-promo-overlay .bx-promo-disc{font-size:26px}.bx-promo-overlay .bx-promo-sub{font-size:15px}}
+@media (prefers-reduced-motion:reduce){.bx-promo-overlay .bx-promo{animation:none}}
