@@ -237,12 +237,13 @@
 })();
 
 /* Promo popup — site_content.promo_popup = { on, title, subtitle, discount, expires, cta, cta_url, delay_sec, reshow_sec, egypt_only, max_shows }.
-   Shows for Egyptians only (when egypt_only is true), non-subscribed visitors, after delay_sec seconds.
+   Shows for Egyptians only (when egypt_only is true), non-subscribed visitors (everyone when show_subscribed is true), after delay_sec seconds.
    Reappears reshow_sec seconds after the user closes it, up to max_shows times total (default 2).
    Admin/support never see it. */
 (() => {
   const page = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '') || 'index';
-  if (/^(login|admin|unsubscribe)$/.test(page) || !window.sb) return;
+  // the offer's own landing page already shows the offer: no popup there
+  if (/^(login|admin|unsubscribe|new-year)$/.test(page) || !window.sb) return;
   let overlay, timer, reshowTimer;
   // the view counter is per offer: a new title/subtitle/code (e.g. teaser → code reveal) shows again
   let PK = 'biosyn.promo_shown';
@@ -268,7 +269,7 @@
       if (sb.user) {
         const p = await sb.get('profiles', { select: 'role', id: 'eq.' + sb.user.id });
         if (p && p[0] && /^(admin|support)$/.test(p[0].role)) return;
-        try { const st = await sb.rpc('my_plan_state'); if (st && st.plan_code) return; } catch {}
+        if (!d.show_subscribed) try { const st = await sb.rpc('my_plan_state'); if (st && st.plan_code) return; } catch {}
       }
     } catch {}
     { let h = 0; const sig = [d.title, d.subtitle, d.discount, d.promo_code].join('|'); for (let i = 0; i < sig.length; i++) h = (h * 31 + sig.charCodeAt(i)) | 0; PK = 'biosyn.promo_shown:' + (h >>> 0).toString(36); }

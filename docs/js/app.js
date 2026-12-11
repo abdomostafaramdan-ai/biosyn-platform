@@ -38,6 +38,15 @@
     } catch { /* the browser cannot decode it (e.g. HEIC on Chrome): send the original */ }
     return file;
   }
+  // header promo bar: while the New Year offer is on sale its first row points to the offer page; it falls back to the normal text by itself afterwards
+  async function offerBar() {
+    const row = $('.bs-promo .bx-pr-row'); if (!row || /^(admin|instructor|new-year)\.html$/.test(here())) return;
+    let p; try { p = (await sb.get('plans', { select: 'code,sale_ends', code: 'eq.newyear-2y', active: 'eq.true', sale_ends: 'gt.' + new Date().toISOString() }))[0]; } catch { return; }
+    if (!p) return;
+    const t = $('.bx-pr-t', row), a = $('.bx-pr-btn', row), en = document.documentElement.getAttribute('data-lang') === 'en';
+    if (t) { const ic = t.querySelector('svg'); t.textContent = en ? 'New Year offer: 2 years for the price of 1 · until 1 Jan' : 'عرض رأس السنة: اشترك سنتين بسعر سنة · حتى 1 يناير'; if (ic) t.prepend(ic); t.setAttribute('data-no-text', ''); }
+    if (a) { a.href = 'new-year.html?utm_source=site&utm_medium=topbar&utm_campaign=newyear'; a.textContent = en ? 'Get the offer' : 'احصل على العرض'; }
+  }
   const arErr = (e) => ERR[e && e.message] || (e && e.message) || 'حدث خطأ غير متوقع، حاول مرة أخرى.';
   window.$ = $; window.$$ = $$; window.esc = esc; window.EGP = EGP; window.LEVEL = LEVEL; window.arErr = arErr;
 
@@ -242,6 +251,7 @@
     if (f) f.outerHTML = LAYOUT.footer;
     const hd = $('.bs-header');
     if (hd && LAYOUT.promo && !$('.bs-promo') && !/^(admin|instructor)\.html$/.test(here())) hd.insertAdjacentHTML('beforebegin', LAYOUT.promo);
+    offerBar();
     const cur = here();
     $$('.bs-nav a').forEach((a) => { if (a.getAttribute('href') === cur) a.setAttribute('aria-current', 'page'); });
     // search box -> course list
