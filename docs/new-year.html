@@ -101,6 +101,8 @@
 .ny-bar b{font-family:var(--disp);font-size:20px;color:var(--lime)}.ny-bar small{display:block;color:var(--mu);font-size:12.5px}
 .ny-bar .ny-btn{min-height:46px;padding:8px 20px;font-size:16px}
 .ny [hidden]{display:none!important}
+/* the payment window must never sit under the sticky bar */
+.ny-bar{z-index:30}body:has(.bx-modal-back) .ny-bar{display:none!important}.bx-modal-back{z-index:1000}
 @media(max-width:900px){
  .ny-g{grid-template-columns:1fr;gap:32px}
  .ny-cmp,.ny-gets,.ny-steps{grid-template-columns:1fr}

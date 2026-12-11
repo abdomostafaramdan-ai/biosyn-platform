@@ -21,6 +21,23 @@
     'course not available': 'هذه الدورة غير متاح حاليًا.',
     'cv_required': 'ارفع السيرة الذاتية والشهادات (ملف واحد) لإكمال طلب الانضمام كمحاضر.',
   };
+  // transfer screenshot: make sure the file can actually be read (cloud-only photos on phones hang), then shrink big images
+  async function prepProof(file) {
+    const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('proof unreadable')), ms))]);
+    let buf;
+    try { buf = await withTimeout(file.arrayBuffer(), 20000); } catch { throw new Error('proof unreadable'); }
+    if (!buf || !buf.byteLength) throw new Error('proof unreadable');
+    if (!/^image\//.test(file.type || '') || (file.size < 900 * 1024 && !/hei[cf]/i.test(file.type))) return file;
+    try {
+      const bmp = await withTimeout(createImageBitmap(new Blob([buf], { type: file.type })), 15000);
+      const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+      if (blob && blob.size < file.size) return new File([blob], (file.name || 'proof').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch { /* the browser cannot decode it (e.g. HEIC on Chrome): send the original */ }
+    return file;
+  }
   const arErr = (e) => ERR[e && e.message] || (e && e.message) || 'حدث خطأ غير متوقع، حاول مرة أخرى.';
   window.$ = $; window.$$ = $$; window.esc = esc; window.EGP = EGP; window.LEVEL = LEVEL; window.arErr = arErr;
 
@@ -414,16 +431,35 @@
             const pp = gwv === 'manual:paypal' && ppAmt;
             let proof = null;
             if (file) {
+              msg.className = 'bx-formmsg'; msg.textContent = 'جارٍ تجهيز صورة التحويل…';
+              const up = await prepProof(file);
+              const ext = up.type === 'image/jpeg' ? 'jpg' : ((up.name.match(/\.([a-z0-9]{2,5})$/i) || [])[1] || (up.type.split('/')[1] || 'jpg')).toLowerCase();
+              const path = `${sb.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+              const onProgress = (p) => { msg.textContent = 'جارٍ رفع صورة التحويل… ' + p + '%'; };
               msg.textContent = 'جارٍ رفع صورة التحويل…';
-              const ext = ((file.name.match(/\.([a-z0-9]{2,5})$/i) || [])[1] || (file.type.split('/')[1] || 'jpg')).toLowerCase();
-              proof = await sb.storage.upload('payment-proofs', `${sb.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`, file);
+              try { proof = await sb.storage.upload('payment-proofs', path, up, { onProgress, timeout: 90000 }); }
+              catch (e1) {
+                if (e1.status) throw e1; // the server answered: retrying will not help
+                msg.textContent = 'الاتصال ضعيف، نعيد المحاولة…';
+                proof = await sb.storage.upload('payment-proofs', path.replace(/(\.[a-z0-9]+)$/, '-r$1'), up, { onProgress, timeout: 120000 });
+              }
             }
             const r = await sb.rpc('create_manual_payment_v3', { p_method: gwv.slice(7), p_ref: ref.trim(), p_proof: proof, p_plan_code: target.plan_code || null, p_course: target.course_id || null, p_coupon: coupon || null, p_request: target.consultation || null, p_currency: pp ? ppAmt.cur : 'EGP', p_amount_local: pp ? ppAmt.amt : null });
             track('begin_checkout', { value: finalPrice, item: target.title, id: target.plan_code || target.course_id });
             msg.className = 'bx-formmsg ok';
             msg.textContent = r.status === 'paid' ? 'تم التفعيل!' : target.consultation ? 'استلمنا طلبك. سنراجع التحويل ونتواصل معك لتحديد موعد الاستشارة.' : 'استلمنا طلبك. سنراجع التحويل ونفعّل اشتراكك، وسيصلك بريد بالتأكيد.';
             setTimeout(() => (location.href = 'account.html#payments'), 2500);
-          } catch (e) { btn.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = arErr(e); }
+          } catch (e) {
+            btn.disabled = false; msg.className = 'bx-formmsg err';
+            const em = String(e && e.message || '');
+            if (/^(upload (timeout|network error|aborted)|proof unreadable)$/.test(em)) {
+              const wa = 'https://wa.me/201069151456?text=' + encodeURIComponent('أرسلت تحويلًا على Biosyn Eg ولم أستطع رفع صورة التحويل. رقم العملية: ' + (($('#mref', m) || {}).value || ''));
+              msg.innerHTML = (em === 'proof unreadable'
+                ? 'تعذّر فتح الصورة من هاتفك. لو كانت محفوظة في Google Photos أو iCloud فنزّلها على الهاتف أولًا أو خذ لقطة شاشة جديدة، ثم اخترها من جديد.'
+                : 'تعذّر رفع الصورة بسبب ضعف الاتصال. جرّب مرة أخرى بعد التأكد من الإنترنت.')
+                + ` أو <a href="${wa}" target="_blank" rel="noopener">أرسل سكرين التحويل على واتساب</a> وسنفعّل اشتراكك يدويًا.`;
+            } else msg.textContent = arErr(e);
+          }
           return;
         }
         try {

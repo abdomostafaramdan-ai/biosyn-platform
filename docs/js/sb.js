@@ -158,11 +158,30 @@
     update: (table, match, row) => raw(`/rest/v1/${table}?${qs(match)}`, { method: 'PATCH', body: row, prefer: 'return=representation' }),
     remove: (table, match) => raw(`/rest/v1/${table}?${qs(match)}`, { method: 'DELETE' }),
     storage: {
-      async upload(bucket, path, file) {
+      // XHR (not fetch) so the page can show upload progress; a stalled upload fails after `timeout` ms instead of hanging forever
+      async upload(bucket, path, file, opts) {
+        const o = opts || {};
         await ensureFresh();
-        const r = await fetch(`${C.SUPABASE_URL}/storage/v1/object/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'POST', headers: { apikey: C.SUPABASE_KEY, Authorization: 'Bearer ' + (session ? session.access_token : C.SUPABASE_KEY), 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false' }, body: file });
-        if (!r.ok) { let d = null; try { d = await r.json(); } catch {} const e = new Error((d && (d.message || d.error)) || 'upload failed'); e.status = r.status; throw e; }
-        return path;
+        return new Promise((resolve, reject) => {
+          const x = new XMLHttpRequest();
+          x.open('POST', `${C.SUPABASE_URL}/storage/v1/object/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`);
+          x.setRequestHeader('apikey', C.SUPABASE_KEY);
+          x.setRequestHeader('Authorization', 'Bearer ' + (session ? session.access_token : C.SUPABASE_KEY));
+          x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+          x.setRequestHeader('x-upsert', 'false');
+          x.timeout = o.timeout || 120000;
+          if (o.onProgress && x.upload) x.upload.onprogress = (ev) => { if (ev.lengthComputable) o.onProgress(Math.round(ev.loaded / ev.total * 100)); };
+          const fail = (msg, status) => { const e = new Error(msg); e.status = status || 0; reject(e); };
+          x.onload = () => {
+            if (x.status >= 200 && x.status < 300) return resolve(path);
+            let d = null; try { d = JSON.parse(x.responseText); } catch {}
+            fail((d && (d.message || d.error)) || 'upload failed', x.status);
+          };
+          x.onerror = () => fail('upload network error');
+          x.ontimeout = () => fail('upload timeout');
+          x.onabort = () => fail('upload aborted');
+          x.send(file);
+        });
       },
       async signedUrl(bucket, path, expiresIn = 600, download) {
         const d = await raw(`/storage/v1/object/sign/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'POST', body: { expiresIn } });
