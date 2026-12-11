@@ -114,6 +114,22 @@
 }
 @media(max-width:560px){.ny-courses{grid-template-columns:1fr}.ny-btns .ny-btn{width:100%}.ny-cd b{font-size:24px}.ny-hd a.ny-wa{display:none}}
 @media(prefers-reduced-motion:reduce){.ny *{transition:none!important}}
+/* student feedback: real screenshots from the testimonials table */
+.ny-fb{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
+.ny-fbc{flex:0 0 min(78vw,300px);scroll-snap-align:start;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:0;overflow:hidden;cursor:zoom-in;aspect-ratio:3/4;display:flex;align-items:flex-start;justify-content:center}
+.ny-fbc img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.ny-fbc:hover{border-color:var(--lime)}
+.ny-fbt{background:var(--sf);color:var(--ink);cursor:default;padding:22px;flex-direction:column;gap:12px;aspect-ratio:auto}
+.ny-fbt q{font-size:16px;line-height:1.9}.ny-fbt b{color:var(--lime)}.ny-fbt small{color:var(--mu)}
+.ny-fbn{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.ny-fbn button{width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font-size:20px;cursor:pointer}
+.ny-fbn button:hover{border-color:var(--lime)}
+.ny-lb{border:0;padding:0;background:transparent;max-width:min(92vw,560px);max-height:92vh}
+.ny-lb::backdrop{background:rgba(1,2,50,.88)}
+.ny-lb img{max-width:100%;max-height:82vh;display:block;margin:0 auto;border-radius:12px;background:#fff}
+.ny-lbb{display:flex;justify-content:center;gap:10px;margin-top:12px}
+.ny-lbb button{min-width:44px;height:44px;border-radius:22px;border:1px solid #3a3f86;background:#10144f;color:#f4f6ff;font:600 15px/1 "Alexandria",sans-serif;padding:0 16px;cursor:pointer}
+@media (prefers-reduced-motion:no-preference){.ny-fb{scroll-behavior:smooth}}
 </style></head>
 <body data-page="newyear" class="ny">
 <header class="ny-hd"><div class="ny-w"><a href="index.html" aria-label="Biosyn Eg الرئيسية"><img src="img/biosyn-logo.webp?v=040d271b" alt="Biosyn Eg" width="109" height="34"></a>
@@ -164,6 +180,13 @@
   <div class="ny-get"><h3>دفعة واحدة بلا تجديد تلقائي</h3><p>تدفع مرة واحدة فقط، ولا يُخصم منك أي مبلغ آخر عند انتهاء المدة.</p></div>
  </div>
 </div></section>
+
+<section class="ny-s" id="feedback" style="padding-top:0" hidden><div class="ny-w">
+ <div class="ny-sh"><h2>آراء طلابنا</h2><p class="ny-lead">رسائل حقيقية أرسلها لنا طلاب درسوا على Biosyn Eg. اضغط على أي رسالة لتكبيرها.</p></div>
+ <div class="ny-fb" data-fb tabindex="0" aria-label="آراء الطلاب"></div>
+ <div class="ny-fbn"><button type="button" data-fbm="1" aria-label="الرأي التالي">‹</button><button type="button" data-fbm="-1" aria-label="الرأي السابق">›</button></div>
+</div></section>
+<dialog class="ny-lb" data-lb aria-label="رأي طالب"><img alt="" data-lbi><div class="ny-lbb"><button type="button" data-lbm="1" aria-label="التالي">‹</button><button type="button" data-lbx>إغلاق</button><button type="button" data-lbm="-1" aria-label="السابق">›</button></div></dialog>
 
 <section class="ny-s" id="courses" style="padding-top:0"><div class="ny-w">
  <div class="ny-sh"><h2>الدورات المشمولة في الاشتراك</h2><p class="ny-lead">في المعلوماتية الحيوية والبيولوجيا الجزيئية والبحث السريري والبرمجة وغيرها. اضغط على أي دورة لمشاهدة محتواها.</p></div>
@@ -310,6 +333,29 @@
         box.innerHTML = cs.map(function (c) { var n = (c.lectures && c.lectures[0] && c.lectures[0].count) || 0;
           return '<a class="ny-course" href="course-' + encodeURIComponent(c.slug) + '.html"><b>' + window.esc(c.title) + '</b><span>' + (n ? n + ' ' + (n >= 3 && n <= 10 ? 'محاضرات' : 'محاضرة') : 'محاضرات قريبًا') + '</span></a>'; }).join('');
         q('[data-ncourses]').forEach(function (e) { e.textContent = cs.length; });
+      }
+    } catch (e) {}
+    // real student feedback (managed from the admin «آراء الطلاب» page)
+    try {
+      var fb = await sb.get('testimonials', { select: 'id,image_url,quote,author,role', visible: 'eq.true', order: 'sort.asc,created_at.asc' });
+      if (fb && fb.length) {
+        var e = window.esc, imgs = fb.filter(function (x) { return x.image_url; }).map(function (x) { return x.image_url; });
+        var strip = document.querySelector('[data-fb]');
+        strip.innerHTML = fb.map(function (x) {
+          return x.image_url
+            ? '<button type="button" class="ny-fbc" data-img="' + e(x.image_url) + '" aria-label="تكبير رأي الطالب"><img src="' + e(x.image_url) + '" alt="' + (x.author ? 'رأي ' + e(x.author) : 'رسالة من أحد طلاب Biosyn Eg') + '" loading="lazy"></button>'
+            : '<div class="ny-fbc ny-fbt"><q dir="auto">' + e(x.quote) + '</q>' + (x.author ? '<b dir="auto">' + e(x.author) + '</b>' : '') + (x.role ? '<small dir="auto">' + e(x.role) + '</small>' : '') + '</div>';
+        }).join('');
+        document.getElementById('feedback').hidden = false;
+        q('[data-fbm]').forEach(function (b) { b.addEventListener('click', function () { var c = strip.querySelector('.ny-fbc'); strip.scrollBy({ left: Number(b.dataset.fbm) * -((c ? c.offsetWidth : 300) + 16) }); }); });
+        var lb = document.querySelector('[data-lb]'), li = document.querySelector('[data-lbi]'), at = 0;
+        var show = function (i) { at = (i + imgs.length) % imgs.length; li.src = imgs[at]; li.alt = 'رأي طالب ' + (at + 1) + ' من ' + imgs.length; };
+        strip.addEventListener('click', function (ev) { var b = ev.target.closest('[data-img]'); if (!b || !lb.showModal) return; show(imgs.indexOf(b.dataset.img)); lb.showModal(); window.track && track('testimonial_open', { n: at + 1 }); });
+        q('[data-lbm]').forEach(function (b) { b.addEventListener('click', function () { show(at + Number(b.dataset.lbm)); }); });
+        document.querySelector('[data-lbx]').addEventListener('click', function () { lb.close(); });
+        lb.addEventListener('click', function (ev) { if (ev.target === lb) lb.close(); });
+        lb.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowLeft') show(at + 1); else if (ev.key === 'ArrowRight') show(at - 1); });
+        if (imgs.length < 2) q('[data-lbm]').forEach(function (b) { b.hidden = true; });
       }
     } catch (e) {}
     // back from sign-up / login with ?buy=1: open the checkout straight away

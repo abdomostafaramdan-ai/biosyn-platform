@@ -60,6 +60,10 @@ function fakeSupabase(state) {
     if (p.endsWith('/rpc/create_manual_payment_v3')) { state.manual.push(JSON.parse(req.postData() || '{}')); return ok({ status: 'pending' }); }
     if (p.endsWith('/rpc/my_plan_state')) return ok({});
     if (p.endsWith('/rpc/course_learners')) return ok(12);
+    if (p === '/rest/v1/testimonials') return ok(state.noFeedback ? [] : [
+      { id: 't1', image_url: BASE + '/img/favicon-64.png', quote: null, author: null, role: null },
+      { id: 't2', image_url: BASE + '/img/biosyn-logo.webp', quote: null, author: null, role: null },
+      { id: 't3', image_url: null, quote: '<img src=x onerror="window.__xss=1">رأي نصّي', author: '<b>طالب</b>', role: 'صيدلة' }]);
     if (p.startsWith('/rest/v1/site_content')) return ok([]);
     if (p.startsWith('/functions/v1/geo')) return ok({ country: 'EG', currency: 'EGP' });
     return ok(p.startsWith('/rest/v1/rpc/') ? null : []);
@@ -190,6 +194,34 @@ for (const phone of [false, true]) {
     }
     await ctx.close();
   }
+}
+
+// 6) offer page: real student feedback section
+for (const phone of [false, true]) {
+  const tag = phone ? 'phone' : 'desktop';
+  const { pg, st, ctx } = await page({ phone });
+  await pg.goto(`${BASE}/new-year.html`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(600);
+  const fb = await pg.evaluate(() => { const s = document.getElementById('feedback'); return { shown: s && !s.hidden, cards: document.querySelectorAll('.ny-fbc').length, before: s && s.compareDocumentPosition(document.getElementById('courses')) === 4, xss: !!window.__xss, raw: !!document.querySelector('.ny-fbt img, .ny-fbt b b'), wide: document.documentElement.scrollWidth - innerWidth }; });
+  check(`feedback ${tag}: section shows all student messages`, fb.shown && fb.cards === 3, JSON.stringify(fb));
+  check(`feedback ${tag}: placed before the course list`, fb.before);
+  check(`feedback ${tag}: text from the database cannot run code`, !fb.xss && !fb.raw);
+  if (phone) check('feedback phone: no sideways page scroll', fb.wide <= 1, fb.wide + 'px');
+  await pg.click('.ny-fbc[data-img]');
+  const lb = await pg.evaluate(() => { const d = document.querySelector('[data-lb]'); return { open: d.open, src: document.querySelector('[data-lbi]').getAttribute('src') }; });
+  check(`feedback ${tag}: tapping a message opens it large`, lb.open && /favicon-64/.test(lb.src), JSON.stringify(lb));
+  await pg.click('[data-lbm="1"]');
+  const nx = await pg.evaluate(() => document.querySelector('[data-lbi]').getAttribute('src'));
+  check(`feedback ${tag}: next arrow moves to the next message`, /biosyn-logo/.test(nx), nx);
+  await pg.keyboard.press('Escape');
+  check(`feedback ${tag}: Esc closes it`, !(await pg.evaluate(() => document.querySelector('[data-lb]').open)));
+  check(`feedback ${tag}: no JS errors`, st.errors.length === 0, st.errors.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+{
+  const { pg, ctx } = await page({ state: { noFeedback: true } });
+  await pg.goto(`${BASE}/new-year.html`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(400);
+  check('feedback: section stays hidden when there are no testimonials', await pg.evaluate(() => document.getElementById('feedback').hidden));
+  await ctx.close();
 }
 
 await browser.close(); server.close();
