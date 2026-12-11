@@ -93,3 +93,6 @@ as $function$
     'snap_pixel', (select value from integration_secrets where key = 'SNAP_PIXEL_ID'),
     'ga4', (select value from integration_secrets where key = 'GA4_ID'));
 $function$;
+
+-- (applied later) the offer popup in site_content.promo_popup also switches off with the offer
+select cron.schedule('newyear-off', '1 22 1 1 *', $$update public.plans set active = false where code = 'newyear-2y' and sale_ends < now(); update public.site_content set data = jsonb_set(data, '{on}', 'false') where key = 'promo_popup' and data->>'cta_url' like '%new-year%'; select cron.unschedule('newyear-off');$$);
