@@ -267,6 +267,31 @@
       const btn = $('.bx-hmenu', hdr);
       if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.addEventListener('click', () => { const o = document.body.classList.toggle('nav-open'); btn.setAttribute('aria-expanded', String(o)); }); }
     }
+    // make the nav fit by measuring it (CSS breakpoints alone break whenever the font, language or zoom changes)
+    const nav = hdr && $('.bs-nav', hdr);
+    if (nav && !window.__navFit) {
+      window.__navFit = true;
+      const H = document.documentElement, STEPS = ['bx-nav-nologin', 'bx-nav-tight', 'bx-nav-collapse'];
+      const fits = () => {
+        if (getComputedStyle(nav).display === 'none') return true;
+        const links = $$('a', nav); if (!links.length) return true;
+        const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+        const need = links.reduce((w, a) => w + a.getBoundingClientRect().width, 0) + gap * (links.length - 1);
+        return need <= nav.clientWidth + 0.5;
+      };
+      const fit = () => {
+        H.classList.remove(...STEPS);
+        for (const s of STEPS) { if (fits()) break; H.classList.add(s); }
+        if (!H.classList.contains('bx-nav-collapse')) document.body.classList.remove('nav-open');
+      };
+      let raf = 0; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
+      fit();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+      addEventListener('resize', later);
+      addEventListener('load', later);
+      try { new MutationObserver(later).observe(nav, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+      try { new MutationObserver(later).observe(H, { attributes: true, attributeFilter: ['lang', 'data-lang'] }); } catch (e) {}
+    }
   }
 
   // ---------- footer: social links (site_content.social, editable by admin) + newsletter sign-up ----------
