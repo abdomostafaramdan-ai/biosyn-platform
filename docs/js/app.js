@@ -365,11 +365,11 @@
         const isI = v === 'manual:instapay', to = isI ? pinfo.instapay : pinfo.vodafone_cash;
         mbox.hidden = false; $('[data-go]', m).textContent = 'أرسلت التحويل';
         mbox.innerHTML = `<b>حوّل ${EGP(finalPrice)} ج.م ${isI ? 'عبر إنستاباي إلى' : 'على محفظة فودافون كاش رقم'}:</b> <span class="bs-latin" dir="ltr" style="font-weight:700">${esc(to)}</span><br><small>بعد التحويل اكتب رقم العملية أو الرقم الذي حوّلت منه، وارفع لقطة شاشة للتحويل. يُفعَّل اشتراكك بعد مراجعة الفريق (عادةً خلال ساعات العمل).</small><input id="mref" class="bx-input" dir="ltr" maxlength="120" placeholder="${isI ? 'رقم العملية' : '01xxxxxxxxx'}" style="margin-top:8px;width:100%">
-          <label class="bx-proof" for="mproof"><input id="mproof" type="file" accept="image/*,application/pdf" required><span class="bx-proof-box" data-proofname><b>📎 ارفع سكرين التحويل</b><small>إجباري · صورة أو PDF حتى 6 ميجابايت</small></span></label>`;
+          <label class="bx-proof" for="mproof"><input id="mproof" type="file" accept="image/*,application/pdf" required><span class="bx-proof-box" data-proofname><b>📎 ارفع سكرين التحويل</b><small>إجباري · صورة أو PDF</small></span></label>`;
         const fi = $('#mproof', m);
         fi.onchange = () => {
           const f = fi.files[0], lab = $('[data-proofname]', m);
-          if (!f) { lab.innerHTML = '<b>📎 ارفع سكرين التحويل</b><small>إجباري · صورة أو PDF حتى 6 ميجابايت</small>'; lab.parentElement.classList.remove('ok'); return; }
+          if (!f) { lab.innerHTML = '<b>📎 ارفع سكرين التحويل</b><small>إجباري · صورة أو PDF</small>'; lab.parentElement.classList.remove('ok'); return; }
           lab.innerHTML = `<b>✓ ${esc(f.name.length > 34 ? f.name.slice(0, 31) + '…' : f.name)}</b><small>${(f.size / 1048576).toFixed(1)} ميجابايت · اضغط للتغيير</small>`; lab.parentElement.classList.add('ok');
         };
       };
@@ -426,13 +426,14 @@
           if (!ref.trim()) { btn.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = 'اكتب رقم العملية أو الرقم الذي حوّلت منه.'; return; }
           const needProof = gwv !== 'manual:paypal', file = needProof && ($('#mproof', m) || {}).files ? $('#mproof', m).files[0] : null;
           if (needProof && !file) { btn.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = 'ارفع صورة (سكرين) التحويل الأول.'; return; }
-          if (file && (file.size > 6 * 1048576 || !/^(image\/|application\/pdf)/.test(file.type || ''))) { btn.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = 'يجب أن يكون الملف صورة أو PDF وحجمه أقل من 6 ميجابايت.'; return; }
+          if (file && (file.size > (/^image\//.test(file.type || '') ? 40 : 6) * 1048576 || !/^(image\/|application\/pdf)/.test(file.type || ''))) { btn.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = 'يجب أن يكون الملف صورة أو PDF وحجمه أقل من 6 ميجابايت.'; return; }
           try {
             const pp = gwv === 'manual:paypal' && ppAmt;
             let proof = null;
             if (file) {
               msg.className = 'bx-formmsg'; msg.textContent = 'جارٍ تجهيز صورة التحويل…';
               const up = await prepProof(file);
+              if (up.size > 6 * 1048576) { btn.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = 'الصورة كبيرة جدًا حتى بعد تصغيرها. خذ لقطة شاشة للتحويل وارفعها بدل الصورة.'; return; }
               const ext = up.type === 'image/jpeg' ? 'jpg' : ((up.name.match(/\.([a-z0-9]{2,5})$/i) || [])[1] || (up.type.split('/')[1] || 'jpg')).toLowerCase();
               const path = `${sb.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
               const onProgress = (p) => { msg.textContent = 'جارٍ رفع صورة التحويل… ' + p + '%'; };
