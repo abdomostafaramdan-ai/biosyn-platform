@@ -8,6 +8,9 @@
   const nextUrl = () => { const n = new URLSearchParams(location.search).get('next') || ''; return /^[a-z0-9-]+\.html(\?[\w=&%.-]*)?(#[a-z-]+)?$/i.test(n) ? n : 'account.html'; };
   // unlisted offer plans and the landing page that sells each one
   const PROMO_PAGE = { 'newyear-2y': 'new-year.html' };
+  // Arabic number agreement for lectures: محاضرة واحدة / محاضرتان / 3-10 محاضرات / 11+ محاضرة (rec adds «مسجلة»)
+  const lectN = (n, rec) => n === 1 ? 'محاضرة واحدة' + (rec ? ' مسجلة' : '') : n === 2 ? 'محاضرتان' + (rec ? ' مسجلتان' : '')
+    : n % 100 >= 3 && n % 100 <= 10 ? n + ' محاضرات' + (rec ? ' مسجلة' : '') : n + ' محاضرة' + (rec ? ' مسجلة' : '');
   const ICON_CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
   const ICON_PLAY = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   const ICON_LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -314,12 +317,12 @@
       ${c.description ? `<section class="bs-block-sec" style="margin-top:48px"><h2>عن الدورة</h2>${c.description.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
       ${learnHtml(c)}${fitsHtml(c)}
       <section class="bs-block-sec" style="${c.description ? '' : 'margin-top:48px'}"><h2>محتوى الدورة</h2>
-        ${lects.length ? `<details class="bs-curr"><summary class="bs-curr-head"><b>محتوى الدورة</b><span>${lects.length} محاضرة${total ? ' · ' + esc(hoursText(total)) : ''}${!subscribed && lects.some((l) => l.is_preview) ? ' · <em class="bs-curr-free">أول محاضرة مجانية</em>' : ''}</span><i class="bs-curr-chev" aria-hidden="true"></i></summary><ol class="bs-curr-list">${lects.map((l, i) => `<li class="bs-curr-item"><span class="bs-curr-num bs-latin">${String(i + 1).padStart(2, '0')}</span><span class="bs-play" aria-hidden="true">${subscribed || l.is_preview ? ICON_PLAY : ICON_LOCK}</span><span class="bs-curr-title bs-latin">${subscribed || l.is_preview ? `<a href="watch.html?c=${esc(c.slug)}&l=${l.id}" style="color:inherit;text-decoration:none">${esc(l.title)}</a>` : esc(l.title)}${!subscribed && l.is_preview ? ' <span class="bs-badge bs-badge-new" style="margin-inline-start:6px">معاينة مجانية</span>' : ''}</span><span class="bs-curr-dur bs-latin">${l.duration_seconds ? dur(l.duration_seconds) : ''}</span></li>`).join('')}</ol></details>` : '<div class="bx-empty-big"><b>المحاضرات قيد الإضافة</b>سنعلن عند نشر الدورة كاملة.</div>'}
+        ${lects.length ? `<details class="bs-curr"><summary class="bs-curr-head"><b>محتوى الدورة</b><span>${lectN(lects.length)}${total ? ' · ' + esc(hoursText(total)) : ''}${!subscribed && lects.some((l) => l.is_preview) ? ' · <em class="bs-curr-free">أول محاضرة مجانية</em>' : ''}</span><i class="bs-curr-chev" aria-hidden="true"></i></summary><ol class="bs-curr-list">${lects.map((l, i) => `<li class="bs-curr-item"><span class="bs-curr-num bs-latin">${String(i + 1).padStart(2, '0')}</span><span class="bs-play" aria-hidden="true">${subscribed || l.is_preview ? ICON_PLAY : ICON_LOCK}</span><span class="bs-curr-title bs-latin">${subscribed || l.is_preview ? `<a href="watch.html?c=${esc(c.slug)}&l=${l.id}" style="color:inherit;text-decoration:none">${esc(l.title)}</a>` : esc(l.title)}${!subscribed && l.is_preview ? ' <span class="bs-badge bs-badge-new" style="margin-inline-start:6px">معاينة مجانية</span>' : ''}</span><span class="bs-curr-dur bs-latin">${l.duration_seconds ? dur(l.duration_seconds) : ''}</span></li>`).join('')}</ol></details>` : '<div class="bx-empty-big"><b>المحاضرات قيد الإضافة</b>سنعلن عند نشر الدورة كاملة.</div>'}
       </section>${aboutInst(T)}</div>
       <aside class="bs-enroll"><div class="bs-cover"><span aria-hidden="true" class="bs-wm bs-wm-brand"></span><span class="bs-cover-code">${esc(c.cover_code || c.title.slice(0, 2).toUpperCase())}</span>${c.cover_url ? `<img class="bs-cover-img" src="${esc(c.cover_url)}" alt="${esc(c.cover_alt || c.title)}" width="1280" height="720">` : ''}</div>
         <div class="bs-enroll-body"><div class="bs-enroll-access"><span>${subscribed ? 'اشتراكك ساري' : 'متاحة مع الاشتراك'}</span>${!subscribed && from ? `<b>تبدأ من ${priceTxt(from.price_egp, window.REGION_NOW, from.intl_price)} / ${from.duration_months === 1 ? 'شهريًا' : from.duration_months + ' أشهر'}</b>` : ''}</div>
         ${cta}${!subscribed && promo && PROMO_PAGE[promo.code] ? `<a class="bx-offerbox" href="${PROMO_PAGE[promo.code]}?utm_source=course&amp;utm_medium=site&amp;utm_content=${esc(c.slug)}"><b>${esc(promo.name)}</b><span>كل الدورات المسجلة لمدة ${promo.code === 'newyear-2y' ? 'سنتين' : 'المدة كاملة'} بـ ${priceTxt(promo.price_egp, window.REGION_NOW, promo.intl_price)}، وتشمل أي دورة جديدة تُضاف.</span><em>العرض ينتهي ${esc(window.fmtDay ? window.fmtDay(promo.sale_ends) : '')} · اعرف التفاصيل</em></a>` : ''}
-        <ul class="bs-checks bs-checks-sm"><li>${ICON_CHECK}<span>${lects.length} محاضرة مسجلة${total ? ' (حوالي ' + esc(hoursText(total)) + ')' : ''}</span></li><li>${ICON_CHECK}<span>شهادة إتمام عند إنهاء الدورة</span></li><li>${ICON_CHECK}<span>مستوى ${LEVEL[c.level] || 'مبتدئ'} · بالعربية</span></li></ul></div></aside></div>
+        <ul class="bs-checks bs-checks-sm"><li>${ICON_CHECK}<span>${lectN(lects.length, true)}${total ? ' (حوالي ' + esc(hoursText(total)) + ')' : ''}</span></li><li>${ICON_CHECK}<span>شهادة إتمام عند إنهاء الدورة</span></li><li>${ICON_CHECK}<span>مستوى ${LEVEL[c.level] || 'مبتدئ'} · بالعربية</span></li></ul></div></aside></div>
     ${subscribed ? '' : `<section class="bs-section" id="plans"><div class="bs-section-head"><div><h2>متاحة مع باقات العضوية</h2><p>باشتراك واحد، ادرس كل الدورات المسجلة على المنصة</p></div></div><div class="bs-plans">${plans.map(() => '<template-slot></template-slot>').join('')}</div></section>`}`;
     // plan cards: reuse the design markup, filled by app.js's hydratePlans() (called again here)
     const tpl = $('#plan-card');
@@ -374,7 +377,7 @@
       </main>
       <aside class="bx-currside" aria-label="محتوى الدورة"><header><h2>${esc(c.title)}</h2>
         <div class="bx-progress" role="progressbar" aria-valuenow="${pct()}" aria-valuemin="0" aria-valuemax="100" aria-label="تقدمك"><i style="width:${pct()}%"></i></div>
-        <span class="bx-hint">أنهيت ${done()} من ${lects.length} محاضرة · الشهادة تُفتح عند إتمام الدورة</span></header>
+        <span class="bx-hint">أنهيت ${done()} من ${lectN(lects.length)} · الشهادة تُفتح عند إتمام الدورة</span></header>
         <div class="bx-module">${lects.map((l) => `<a class="bx-lesson${unlocked(l) ? '' : ' bx-locked'}" href="watch.html?c=${esc(c.slug)}&l=${l.id}" data-l="${l.id}" aria-current="${l === cur}" ${unlocked(l) ? '' : 'aria-disabled="true"'}>${lessonIcon(l)}<div><b>${esc(l.title)}</b>${l.is_preview && !sub ? '<small class="bx-hint" style="display:block">معاينة مجانية</small>' : ''}</div><span class="bx-lesson-dur">${l.duration_seconds ? dur(l.duration_seconds) : ''}</span></a>`).join('')}</div></aside></div>`;
       $$('.bx-lesson', root).forEach((a) => a.addEventListener('click', (e) => {
         e.preventDefault(); const l = lects.find((x) => x.id === a.dataset.l);
@@ -397,7 +400,7 @@
       const b = $('#lpbar', root); if (b) b.style.width = Math.round(seen(cur)) + '%';
       const t = $('#lptxt', root); if (t) t.textContent = lpText();
       const bar = $('.bx-currside .bx-progress i', root); if (bar) bar.style.width = pct() + '%';
-      const h = $('.bx-currside header .bx-hint', root); if (h) h.textContent = `أنهيت ${done()} من ${lects.length} محاضرة · الشهادة تُفتح عند إتمام الدورة`;
+      const h = $('.bx-currside header .bx-hint', root); if (h) h.textContent = `أنهيت ${done()} من ${lectN(lects.length)} · الشهادة تُفتح عند إتمام الدورة`;
     }
     let lastSent = 0, lastPct = 0, certShown = false, busy = false;
     async function report(p, force) {
