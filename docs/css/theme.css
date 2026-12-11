@@ -583,3 +583,32 @@ html[dir="rtl"] .in-tip{transform:translateX(50%)}
 .bx-promo-overlay .bx-promo-exp{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:16px 0 0;color:#8a8fc0;font-size:14px;font-weight:500}
 @media (max-width:480px){.bx-promo-overlay .bx-promo-body{padding:34px 20px 22px}.bx-promo-overlay .bx-promo-disc{font-size:26px}.bx-promo-overlay .bx-promo-sub{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.bx-promo-overlay .bx-promo{animation:none}}
+
+/* ===== Header fit =====
+   The bar was overlapping at every desktop width. Measured at 1440px:
+   container 1200 - 64 padding - 32 gaps = 1104 for logo(127) + nav + tools(263),
+   leaving the nav 714px when its eight links need 781. The links are
+   white-space:nowrap flex items, so instead of wrapping they were squeezed
+   below their text width and spilled over the neighbour — "انضم كمحاضر" ran
+   under the EN toggle.
+
+   Three parts: never let a link shrink (that is the bug), give the bar more
+   room than the page body, and drop items in order as the window narrows. */
+
+/* 1. A nav link is as wide as its text. Nothing may compress it. */
+.bs-nav a { flex: 0 0 auto; }
+.bs-nav { flex: 1 1 auto; min-width: 0; justify-content: center; column-gap: 2px; }
+
+/* 2. The bar may use more width than the 1200px body, because the logo and the
+      account buttons sit at the far edges where the body has margin anyway. */
+.bs-header-in { max-width: 1320px; }
+
+/* 3. Shed width in order of importance as the window narrows, so the nav keeps
+      its full labels for as long as possible. */
+@media (max-width: 1270px) { .bx-hlogin { display: none; } }
+@media (max-width: 1180px) { .bs-nav a { padding: 8px 6px; font-size: 13.5px; } }
+@media (max-width: 1060px) {
+  .bs-nav { display: none !important; }
+  .bx-hmenu { display: inline-flex; order: 3; }
+  .bs-header-in { justify-content: space-between; }
+}
