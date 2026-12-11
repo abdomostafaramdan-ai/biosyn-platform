@@ -130,6 +130,34 @@
 .ny-lbb{display:flex;justify-content:center;gap:10px;margin-top:12px}
 .ny-lbb button{min-width:44px;height:44px;border-radius:22px;border:1px solid #3a3f86;background:#10144f;color:#f4f6ff;font:600 15px/1 "Alexandria",sans-serif;padding:0 16px;cursor:pointer}
 @media (prefers-reduced-motion:no-preference){.ny-fb{scroll-behavior:smooth}}
+/* who it is for */
+.ny-who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.ny-who div{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:20px}
+.ny-who h3{font-size:17px;margin-bottom:8px}.ny-who p{margin:0;color:var(--mu);font-size:15px;line-height:1.8}
+/* instructors */
+.ny-ins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.ny-in1{text-align:center}.ny-in1 img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--ln);background:var(--sf2);display:block;margin:0 auto 10px}
+.ny-in1 b{display:block;font-size:15px;font-weight:600}.ny-in1 small{display:block;color:var(--mu);font-size:13px;line-height:1.7;margin-top:2px}
+/* free first lecture + ad match */
+.ny-free{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--lime)}
+.ny-course.on{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime)}
+.ny-match{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:rgba(198,248,74,.08);border:1px solid rgba(198,248,74,.35);font-size:15.5px;max-width:34em}
+.ny-match b{direction:ltr;unicode-bidi:isolate}
+/* remind me */
+.ny-rem{background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:28px;display:grid;grid-template-columns:1fr 1.2fr;gap:24px;align-items:center}
+.ny-rem h2{font-size:clamp(22px,3vw,28px)}.ny-rem p{margin:8px 0 0;color:var(--mu)}
+.ny-rem form{display:grid;gap:10px}
+.ny-rem input{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);padding:0 14px;font:400 16px/1 "Alexandria",sans-serif}
+.ny-rem input:focus{outline:2px solid var(--lime);outline-offset:1px}
+.ny-rem small{color:var(--mu);font-size:13px}
+.ny-remmsg{font-size:15px;min-height:1em}.ny-remmsg.ok{color:var(--lime)}.ny-remmsg.err{color:#ff8b8b}
+/* proof next to the final button */
+.ny-proof{display:flex;justify-content:center;gap:12px;margin:22px auto 0}
+.ny-proof button{width:110px;height:140px;border-radius:12px;border:1px solid var(--ln);background:#fff;padding:0;overflow:hidden;cursor:zoom-in}
+.ny-proof img{width:100%;height:100%;object-fit:contain;display:block}
+.ny-proof + p{margin:8px 0 0;color:var(--mu);font-size:14px}
+@media(max-width:900px){.ny-who{grid-template-columns:repeat(2,minmax(0,1fr))}.ny-rem{grid-template-columns:1fr}}
+@media(max-width:560px){.ny-who{grid-template-columns:1fr}.ny-rem{padding:20px}}
 </style></head>
 <body data-page="newyear" class="ny">
 <header class="ny-hd"><div class="ny-w"><a href="index.html" aria-label="Biosyn Eg الرئيسية"><img src="img/biosyn-logo.webp?v=040d271b" alt="Biosyn Eg" width="109" height="34"></a>
@@ -141,7 +169,8 @@
   <span class="ny-pill"><b>عرض رأس السنة</b>متاح حتى 1 يناير 2027</span>
   <h1>اشترك سنة، واحصل على سنة كاملة هدية</h1>
   <p class="ny-lead">ادفع ثمن الباقة السنوية مرة واحدة، وشاهد كل الدورات المسجلة على Biosyn Eg لمدة سنتين كاملتين، بما فيها كل دورة جديدة تُضاف خلال هذه المدة.</p>
-  <div class="ny-btns"><button type="button" class="ny-btn pri" data-buy>احصل على العرض الآن</button><a class="ny-btn sec" href="#courses">شاهد الدورات المشمولة</a></div>
+  <div class="ny-btns"><button type="button" class="ny-btn pri" data-buy>احصل على العرض الآن</button><a class="ny-btn sec" href="#courses" data-freecta>شاهد أول محاضرة مجانًا</a></div>
+  <p class="ny-match" data-match hidden></p>
   <ul class="ny-trust"><li><b>+20,000</b> طالب</li><li><b data-ncourses>15</b> دورة مسجلة</li><li>طلاب من <b>7</b> دول</li><li>شهادات برمز تحقق</li></ul>
  </div>
  <div class="ny-card" aria-label="تفاصيل العرض">
@@ -149,7 +178,7 @@
   <div class="ny-price"><b data-price>2,499</b><span data-cur>جنيه</span></div>
   <p class="ny-was">بدلًا من <s data-was>4,998 جنيه</s></p>
   <p class="ny-dur">اشتراك ساري لمدة 24 شهرًا</p>
-  <p class="ny-pm">أي حوالي <span data-pm>104 جنيهات</span> في الشهر، تُدفع مرة واحدة</p>
+  <p class="ny-pm">أي حوالي <span data-pm>104 جنيهات</span> في الشهر، تُدفع مرة واحدة<span data-pcw hidden>، وأقل من <span data-pc>167 جنيهًا</span> للدورة الواحدة</span></p>
   <div data-live>
    <p class="ny-cdl">ينتهي العرض بعد</p>
    <div class="ny-cd" aria-live="off"><div><b data-d>0</b><small>يوم</small></div><div><b data-h>0</b><small>ساعة</small></div><div><b data-m>0</b><small>دقيقة</small></div><div><b data-s>0</b><small>ثانية</small></div></div>
@@ -160,7 +189,17 @@
  </div>
 </div></section>
 
-<section class="ny-s"><div class="ny-w">
+<section class="ny-s" id="for-who"><div class="ny-w">
+ <div class="ny-sh"><h2>لمن هذا العرض؟</h2><p class="ny-lead">الدورات مصممة لطلاب وخريجي الكليات العلمية والطبية، ولكل من يبدأ في البحث العلمي.</p></div>
+ <div class="ny-who">
+  <div><h3>الصيدلة والطب وطب الأسنان</h3><p>البحث السريري وتصميم الدراسات، وأساسيات المناعة، ومعامل الحقن المجهري (IVF).</p></div>
+  <div><h3>العلوم والزراعة والتكنولوجيا الحيوية</h3><p>البيولوجيا الجزيئية، والوراثة والهندسة الوراثية، والميكروبيولوجيا.</p></div>
+  <div><h3>الباحثون وطلاب الدراسات العليا</h3><p>منهجية البحث، وقراءة الأوراق العلمية وفهمها، وتصميم الدراسة قبل البدء فيها.</p></div>
+  <div><h3>المعلوماتية الحيوية واكتشاف الأدوية</h3><p>تحليل البيانات البيولوجية بالبرمجة، والبيولوجيا الحاسوبية، والالتحام الجزيئي (Molecular Docking).</p></div>
+ </div>
+</div></section>
+
+<section class="ny-s" style="padding-top:0"><div class="ny-w">
  <div class="ny-sh"><h2>كم توفّر مع هذا العرض؟</h2><p class="ny-lead">نفس المحتوى ونفس المدة، بثلاث طرق مختلفة للدفع.</p></div>
  <div class="ny-cmp">
   <div><span>الباقة الشهرية لمدة 24 شهرًا</span><b data-c1>8,376</b><small data-c1n>349 جنيهًا × 24 شهرًا</small></div>
@@ -181,6 +220,11 @@
  </div>
 </div></section>
 
+<section class="ny-s" id="instructors" style="padding-top:0" hidden><div class="ny-w">
+ <div class="ny-sh"><h2>تتعلم مع باحثين وأكاديميين</h2><p class="ny-lead">محاضرون من جامعات ومراكز بحثية في مصر وأوروبا والصين.</p></div>
+ <div class="ny-ins" data-ins></div>
+</div></section>
+
 <section class="ny-s" id="feedback" style="padding-top:0" hidden><div class="ny-w">
  <div class="ny-sh"><h2>آراء طلابنا</h2><p class="ny-lead">رسائل حقيقية أرسلها لنا طلاب درسوا على Biosyn Eg. اضغط على أي رسالة لتكبيرها.</p></div>
  <div class="ny-fb" data-fb tabindex="0" aria-label="آراء الطلاب"></div>
@@ -189,7 +233,7 @@
 <dialog class="ny-lb" data-lb aria-label="رأي طالب"><img alt="" data-lbi><div class="ny-lbb"><button type="button" data-lbm="1" aria-label="التالي">‹</button><button type="button" data-lbx>إغلاق</button><button type="button" data-lbm="-1" aria-label="السابق">›</button></div></dialog>
 
 <section class="ny-s" id="courses" style="padding-top:0"><div class="ny-w">
- <div class="ny-sh"><h2>الدورات المشمولة في الاشتراك</h2><p class="ny-lead">في المعلوماتية الحيوية والبيولوجيا الجزيئية والبحث السريري والبرمجة وغيرها. اضغط على أي دورة لمشاهدة محتواها.</p></div>
+ <div class="ny-sh"><h2>الدورات المشمولة في الاشتراك</h2><p class="ny-lead">في المعلوماتية الحيوية والبيولوجيا الجزيئية والبحث السريري والبرمجة وغيرها. اختر أي دورة وشاهد محاضرتها الأولى مجانًا قبل أن تشترك.</p></div>
  <div class="ny-courses" data-courses>
   <a class="ny-course" href="course-structural-bioinformatics-molecular-docking-drug-design.html"><b>Structural Bioinformatics, Molecular Docking and Drug Design</b><span>63 محاضرة</span></a>
   <a class="ny-course" href="course-computational-biology.html"><b>Computational Biology</b><span>37 محاضرة</span></a>
@@ -219,6 +263,18 @@
  </ol>
 </div></section>
 
+<section class="ny-s" id="remind" style="padding-top:0" data-live><div class="ny-w">
+ <div class="ny-rem">
+  <div><h2>لست مستعدًا الآن؟</h2><p>اترك بريدك وسنذكّرك قبل انتهاء العرض بثلاثة أيام، ثم قبل انتهائه بيوم. لن نرسل لك شيئًا غير ذلك عن هذا العرض.</p></div>
+  <form data-rem novalidate>
+   <label class="bx-sr" for="rem-e">البريد الإلكتروني</label><input id="rem-e" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@example.com" required>
+   <label class="bx-sr" for="rem-p">رقم واتساب (اختياري)</label><input id="rem-p" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="رقم واتساب (اختياري)">
+   <button type="submit" class="ny-btn sec">ذكّرني قبل انتهاء العرض</button>
+   <span class="ny-remmsg" role="status" aria-live="polite" data-remmsg></span>
+  </form>
+ </div>
+</div></section>
+
 <section class="ny-s" style="padding-top:0"><div class="ny-w">
  <div class="ny-sh"><h2>أسئلة شائعة</h2></div>
  <div class="ny-faq">
@@ -238,6 +294,7 @@
  <h2>ابدأ 2027 بخطة تعلّم لسنتين</h2>
  <p class="ny-lead">ادفع ثمن سنة واحدة، وتعلّم لمدة سنتين مع كل الدورات الحالية والجديدة.</p>
  <div class="ny-btns"><button type="button" class="ny-btn pri" data-buy>احصل على العرض الآن</button><a class="ny-btn sec" href="https://wa.me/201069151456?text=%D9%84%D8%AF%D9%8A%20%D8%B3%D8%A4%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%B9%D8%B1%D8%B6%20%D8%B1%D8%A3%D8%B3%20%D8%A7%D9%84%D8%B3%D9%86%D8%A9" rel="noopener" data-wa>اسألنا على واتساب</a></div>
+ <div class="ny-proof" data-proof hidden></div><p data-proofp hidden>من رسائل طلابنا. اضغط للتكبير.</p>
 </div></section>
 </main>
 
@@ -259,7 +316,8 @@
   var fmt = function (n) { return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
   var arUnit = function (n) { return n >= 3 && n <= 10 ? 'جنيهات' : 'جنيهًا'; };
   var plan = { code: CODE, name: 'عرض رأس السنة: سنتان بسعر سنة', price_egp: 2499, intl_price: 200 };
-  var over = false;
+  var over = false, lastR = null;
+  var esc = function (v) { return window.esc ? window.esc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
 
   // countdown to the end of 1 January 2027 (Cairo)
   function tick() {
@@ -288,6 +346,8 @@
     q('[data-cur]').forEach(function (e) { e.textContent = cur; });
     q('[data-was]').forEach(function (e) { e.textContent = fmt(annual * 2) + ' ' + cur; });
     q('[data-pm]').forEach(function (e) { var m = Math.round(p / 24); e.textContent = fmt(m) + ' ' + unit(m); });
+    lastR = R;
+    if (plan._n > 1) { var pc = Math.ceil(p / plan._n / 10) * 10; q('[data-pc]').forEach(function (e) { e.textContent = fmt(pc) + ' ' + unit(pc); }); q('[data-pcw]').forEach(function (e) { e.hidden = false; }); }
     q('[data-c3]').forEach(function (e) { e.textContent = fmt(p); });
     q('[data-c2]').forEach(function (e) { e.textContent = fmt(annual * 2); });
     q('[data-c2n]').forEach(function (e) { e.textContent = fmt(annual) + ' ' + unit(annual) + ' × سنتان'; });
@@ -311,6 +371,25 @@
       note: 'اشتراك لمدة 24 شهرًا في كل الدورات المسجلة. الاشتراك لا يتجدد تلقائيًا.' });
   }
   q('[data-buy]').forEach(function (b) { b.addEventListener('click', buy); });
+  q('[data-freecta]').forEach(function (a) { a.addEventListener('click', function () { window.track && track('free_lecture_cta', { id: CODE }); }); });
+  var remF = document.querySelector('[data-rem]');
+  if (remF) remF.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var msg = document.querySelector('[data-remmsg]'), btn = remF.querySelector('button'), em = remF.querySelector('#rem-e').value.trim(), ph = remF.querySelector('#rem-p').value.trim();
+    var say = function (t, k) { msg.textContent = t; msg.className = 'ny-remmsg ' + (k || ''); };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { say('اكتب بريدًا إلكترونيًا صحيحًا.', 'err'); remF.querySelector('#rem-e').focus(); return; }
+    btn.disabled = true; say('جارٍ الحفظ...');
+    try {
+      var src = new URLSearchParams(location.search).get('utm_source') || 'direct';
+      await sb.rpc('offer_remind', { p_email: em, p_phone: ph || null, p_source: 'new-year:' + src });
+      say('تم. سنرسل لك تذكيرًا قبل انتهاء العرض، وأرسلنا رسالة تأكيد إلى بريدك.', 'ok'); remF.reset();
+      window.track && track('lead', { type: 'newyear-reminder' });
+    } catch (e) {
+      var t = String((e && e.message) || e);
+      say(/invalid phone/.test(t) ? 'رقم الواتساب غير صحيح، اكتبه بكود الدولة أو اتركه فارغًا.' : /invalid email/.test(t) ? 'اكتب بريدًا إلكترونيًا صحيحًا.' : /too many/.test(t) ? 'محاولات كثيرة، جرّب بعد قليل.' : /ended/.test(t) ? 'انتهى العرض.' : 'تعذّر الحفظ، جرّب مرة أخرى أو راسلنا على واتساب.', 'err');
+    }
+    btn.disabled = false;
+  });
   q('[data-wa]').forEach(function (a) { a.addEventListener('click', function () { window.track && track('lead', { type: 'whatsapp-newyear' }); }); });
 
   async function init() {
@@ -326,13 +405,30 @@
     window.track && track('view_content', { item: plan.name, id: CODE, value: plan.price_egp });
     // the course list follows the live catalogue (new courses appear here by themselves)
     try {
-      var cs = await sb.get('courses', { select: 'slug,title,lectures(count)', kind: 'eq.recorded', status: 'eq.published' });
+      var cs = await sb.get('courses', { select: 'id,slug,title,lectures(count)', kind: 'eq.recorded', status: 'eq.published' });
       if (cs && cs.length) {
-        cs.sort(function (a, b) { return ((b.lectures && b.lectures[0] && b.lectures[0].count) || 0) - ((a.lectures && a.lectures[0] && a.lectures[0].count) || 0); });
+        var free = {};
+        try { (await sb.get('lectures', { select: 'course_id', is_preview: 'eq.true' }) || []).forEach(function (l) { free[l.course_id] = 1; }); } catch (e) {}
+        var cnt = function (c) { return (c.lectures && c.lectures[0] && c.lectures[0].count) || 0; };
+        cs.sort(function (a, b) { return cnt(b) - cnt(a); });
+        // ad message match: ?c=<slug or part of it> puts that course first and names it in the hero
+        var want = (new URLSearchParams(location.search).get('c') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+        var hit = want.length >= 3 ? cs.filter(function (c) { return c.slug === want; })[0] || cs.filter(function (c) { return c.slug.indexOf(want) >= 0; })[0] : null;
+        if (hit) { cs.splice(cs.indexOf(hit), 1); cs.unshift(hit); }
         var box = document.querySelector('[data-courses]');
-        box.innerHTML = cs.map(function (c) { var n = (c.lectures && c.lectures[0] && c.lectures[0].count) || 0;
-          return '<a class="ny-course" href="course-' + encodeURIComponent(c.slug) + '.html"><b>' + window.esc(c.title) + '</b><span>' + (n ? n + ' ' + (n >= 3 && n <= 10 ? 'محاضرات' : 'محاضرة') : 'محاضرات قريبًا') + '</span></a>'; }).join('');
+        box.innerHTML = cs.map(function (c) { var n = cnt(c);
+          return '<a class="ny-course' + (c === hit ? ' on' : '') + '" href="course-' + encodeURIComponent(c.slug) + '.html"><b>' + esc(c.title) + '</b><span>' + (n ? n + ' ' + (n >= 3 && n <= 10 ? 'محاضرات' : 'محاضرة') : 'محاضرات قريبًا') + '</span>' + (free[c.id] ? '<em class="ny-free">أول محاضرة مجانية</em>' : '') + '</a>'; }).join('');
         q('[data-ncourses]').forEach(function (e) { e.textContent = cs.length; });
+        if (hit) { var m = document.querySelector('[data-match]'); m.innerHTML = 'يشمل الاشتراك دورة <b>' + esc(hit.title) + '</b>، ومعها كل الدورات المسجلة الأخرى على المنصة.'; m.hidden = false; }
+        plan._n = cs.length; paint(lastR || window.REGION_NOW);
+      }
+    } catch (e) {}
+    // instructors (the visible ones from the admin «المحاضرون في الموقع» page)
+    try {
+      var ins = (await sb.get('featured_instructors', { select: 'name,title,photo_url', visible: 'eq.true', order: 'sort.asc,created_at.asc' }) || []).filter(function (x) { return x.photo_url && x.name; }).slice(0, 12);
+      if (ins.length >= 3) {
+        document.querySelector('[data-ins]').innerHTML = ins.map(function (x) { return '<div class="ny-in1"><img src="' + esc(x.photo_url) + '" alt="' + esc(x.name) + '" loading="lazy" width="96" height="96"><b>' + esc(x.name) + '</b>' + (x.title ? '<small>' + esc(x.title) + '</small>' : '') + '</div>'; }).join('');
+        document.getElementById('instructors').hidden = false;
       }
     } catch (e) {}
     // real student feedback (managed from the admin «آراء الطلاب» page)
@@ -350,7 +446,8 @@
         q('[data-fbm]').forEach(function (b) { b.addEventListener('click', function () { var c = strip.querySelector('.ny-fbc'); strip.scrollBy({ left: Number(b.dataset.fbm) * -((c ? c.offsetWidth : 300) + 16) }); }); });
         var lb = document.querySelector('[data-lb]'), li = document.querySelector('[data-lbi]'), at = 0;
         var show = function (i) { at = (i + imgs.length) % imgs.length; li.src = imgs[at]; li.alt = 'رأي طالب ' + (at + 1) + ' من ' + imgs.length; };
-        strip.addEventListener('click', function (ev) { var b = ev.target.closest('[data-img]'); if (!b || !lb.showModal) return; show(imgs.indexOf(b.dataset.img)); lb.showModal(); window.track && track('testimonial_open', { n: at + 1 }); });
+        document.addEventListener('click', function (ev) { var b = ev.target.closest('.ny [data-img]'); if (!b || !lb.showModal) return; show(imgs.indexOf(b.dataset.img)); lb.showModal(); window.track && track('testimonial_open', { n: at + 1 }); });
+        if (imgs.length >= 2) { var pr = document.querySelector('[data-proof]'); pr.innerHTML = imgs.slice(0, 2).map(function (u, i) { return '<button type="button" data-img="' + e(u) + '" aria-label="تكبير رسالة طالب ' + (i + 1) + '"><img src="' + e(u) + '" alt="رسالة من أحد طلاب Biosyn Eg" loading="lazy"></button>'; }).join(''); pr.hidden = false; document.querySelector('[data-proofp]').hidden = false; }
         q('[data-lbm]').forEach(function (b) { b.addEventListener('click', function () { show(at + Number(b.dataset.lbm)); }); });
         document.querySelector('[data-lbx]').addEventListener('click', function () { lb.close(); });
         lb.addEventListener('click', function (ev) { if (ev.target === lb) lb.close(); });
