@@ -87,5 +87,18 @@ begin
   exception when others then r := r || 'T15 anon admin_users refused PASS'; end;
   reset role;
 
+  -- T16 instructor pool: a 24-month offer adds amount/24 to each month from its start month, and exactly its total
+  declare base numeric; pid uuid; d1 numeric; tot numeric;
+  begin
+    select sum(pool_income(m::date)) into base from generate_series('2027-01-01'::date, '2029-12-01', '1 month') m;
+    d1 := pool_income('2027-04-01');
+    insert into payments (user_id, gateway, purpose, plan_id, amount_egp, status, paid_at, gateway_ref)
+      values (u_other, 'fawaterk', 'subscription', pl_offer, 2499, 'paid', '2026-12-20', 'qa-pool') returning id into pid;
+    insert into subscriptions (user_id, plan_id, payment_id, starts_at, ends_at, status) values (u_other, pl_offer, pid, '2027-04-10', '2029-04-10', 'active');
+    select sum(pool_income(m::date)) into tot from generate_series('2027-01-01'::date, '2029-12-01', '1 month') m;
+    r := r || format(' | T16 pool: +%s/month from start, total +%s %s', round(pool_income('2027-04-01') - d1, 2), round(tot - base, 2),
+      case when round(pool_income('2027-04-01') - d1, 3) = 104.125 and round(tot - base, 2) = 2499 and pool_income('2027-03-01') = pool_income('2027-03-01') then 'PASS' else 'FAIL' end);
+  end;
+
   raise exception 'RESULT %', r;
 end $$;

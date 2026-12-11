@@ -268,6 +268,7 @@
               <li><b>${egp(f.earned)}</b><span>إيراد مكتسب فعليًا هذا الشهر</span></li>
               <li><b>${egp(data.deferred)}</b><span>محصّل مقدمًا لشهور جاية</span></li>
               <li><b>${egp(f.inst)}</b><span>حصة المحاضرين${f.inst_est ? ' (تقديري)' : ''}</span></li>
+              ${N(data.inst_reserve) > 0 ? `<li title="اشتراكات السنة والسنتين بتتوزّع على شهورها، فده نصيب المحاضرين من فلوس اتحصّلت ولسه شهورها مجتش"><b>${egp(data.inst_reserve)}</b><span>احتفظ بيها: حصة المحاضرين من شهور جاية</span></li>` : ''}
             </ul>
           </div>
           <div class="fn-hero-wf"><h3>كشف الشهر: من السعر لحد الربح</h3>${statement(f)}</div>
