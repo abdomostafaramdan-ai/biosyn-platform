@@ -244,7 +244,6 @@ for (const phone of [false, true]) {
     who: document.querySelectorAll('.ny-who > div').length, whoBeforeCmp: document.getElementById('for-who').compareDocumentPosition(document.querySelector('.ny-cmp')) === 4,
     ins: document.getElementById('instructors').hidden ? 0 : document.querySelectorAll('.ny-in1').length,
     pc: !document.querySelector('[data-pcw]').hidden && document.querySelector('[data-pc]').textContent,
-    proof: document.querySelector('[data-proof]').hidden ? 0 : document.querySelectorAll('[data-proof] button').length,
     xss: !!window.__xss, wide: document.documentElement.scrollWidth - innerWidth }));
   check(`offer+ ${tag}: free first lecture button in the hero`, v.freeCta);
   check(`offer+ ${tag}: courses with a free lecture are marked`, v.freeTag.length === 1 && /computational-biology/.test(v.freeTag[0]), v.freeTag.join(','));
@@ -252,7 +251,6 @@ for (const phone of [false, true]) {
   check(`offer+ ${tag}: "who is it for" has 4 groups, before the comparison`, v.who === 4 && v.whoBeforeCmp);
   check(`offer+ ${tag}: instructors shown`, v.ins === 4, v.ins);
   check(`offer+ ${tag}: price per course shown (2499 / 3 courses -> under 840)`, /840/.test(v.pc || ''), v.pc);
-  check(`offer+ ${tag}: two student messages next to the final button`, v.proof === 2);
   check(`offer+ ${tag}: names and titles from the database cannot run code`, !v.xss);
   if (phone) check('offer+ phone: no sideways page scroll', v.wide <= 1, v.wide + 'px');
   // reminder form: bad email is caught on the page, good one is saved
@@ -263,8 +261,6 @@ for (const phone of [false, true]) {
   const good = await pg.textContent('[data-remmsg]');
   const sent = (st.remind || [])[0] || {};
   check(`offer+ ${tag}: reminder saved with email, WhatsApp and ad source`, sent.p_email === 'student@example.com' && sent.p_phone === '+201000000000' && sent.p_source === 'new-year:fb' && /سنرسل/.test(good), JSON.stringify(sent) + ' ' + good);
-  await pg.click('[data-proof] button'); await pg.waitForTimeout(200);
-  check(`offer+ ${tag}: tapping a message by the final button opens it large`, await pg.evaluate(() => document.querySelector('[data-lb]').open));
   check(`offer+ ${tag}: no JS errors`, st.errors.length === 0, st.errors.slice(0, 2).join(' | '));
   await ctx.close();
 }

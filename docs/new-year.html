@@ -151,11 +151,6 @@
 .ny-rem input:focus{outline:2px solid var(--lime);outline-offset:1px}
 .ny-rem small{color:var(--mu);font-size:13px}
 .ny-remmsg{font-size:15px;min-height:1em}.ny-remmsg.ok{color:var(--lime)}.ny-remmsg.err{color:#ff8b8b}
-/* proof next to the final button */
-.ny-proof{display:flex;justify-content:center;gap:12px;margin:22px auto 0}
-.ny-proof button{width:110px;height:140px;border-radius:12px;border:1px solid var(--ln);background:#fff;padding:0;overflow:hidden;cursor:zoom-in}
-.ny-proof img{width:100%;height:100%;object-fit:contain;display:block}
-.ny-proof + p{margin:8px 0 0;color:var(--mu);font-size:14px}
 @media(max-width:900px){.ny-who{grid-template-columns:repeat(2,minmax(0,1fr))}.ny-rem{grid-template-columns:1fr}}
 @media(max-width:560px){.ny-who{grid-template-columns:1fr}.ny-rem{padding:20px}}
 </style></head>
@@ -294,7 +289,6 @@
  <h2>ابدأ 2027 بخطة تعلّم لسنتين</h2>
  <p class="ny-lead">ادفع ثمن سنة واحدة، وتعلّم لمدة سنتين مع كل الدورات الحالية والجديدة.</p>
  <div class="ny-btns"><button type="button" class="ny-btn pri" data-buy>احصل على العرض الآن</button><a class="ny-btn sec" href="https://wa.me/201069151456?text=%D9%84%D8%AF%D9%8A%20%D8%B3%D8%A4%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%B9%D8%B1%D8%B6%20%D8%B1%D8%A3%D8%B3%20%D8%A7%D9%84%D8%B3%D9%86%D8%A9" rel="noopener" data-wa>اسألنا على واتساب</a></div>
- <div class="ny-proof" data-proof hidden></div><p data-proofp hidden>من رسائل طلابنا. اضغط للتكبير.</p>
 </div></section>
 </main>
 
@@ -447,7 +441,6 @@
         var lb = document.querySelector('[data-lb]'), li = document.querySelector('[data-lbi]'), at = 0;
         var show = function (i) { at = (i + imgs.length) % imgs.length; li.src = imgs[at]; li.alt = 'رأي طالب ' + (at + 1) + ' من ' + imgs.length; };
         document.addEventListener('click', function (ev) { var b = ev.target.closest('.ny [data-img]'); if (!b || !lb.showModal) return; show(imgs.indexOf(b.dataset.img)); lb.showModal(); window.track && track('testimonial_open', { n: at + 1 }); });
-        if (imgs.length >= 2) { var pr = document.querySelector('[data-proof]'); pr.innerHTML = imgs.slice(0, 2).map(function (u, i) { return '<button type="button" data-img="' + e(u) + '" aria-label="تكبير رسالة طالب ' + (i + 1) + '"><img src="' + e(u) + '" alt="رسالة من أحد طلاب Biosyn Eg" loading="lazy"></button>'; }).join(''); pr.hidden = false; document.querySelector('[data-proofp]').hidden = false; }
         q('[data-lbm]').forEach(function (b) { b.addEventListener('click', function () { show(at + Number(b.dataset.lbm)); }); });
         document.querySelector('[data-lbx]').addEventListener('click', function () { lb.close(); });
         lb.addEventListener('click', function (ev) { if (ev.target === lb) lb.close(); });
