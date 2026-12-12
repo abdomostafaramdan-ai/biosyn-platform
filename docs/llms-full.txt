@@ -26,7 +26,7 @@
 
 ## Course details
 
-### Introduction To Immunology
+### Introduction to Immunology
 URL: https://biosyneg.com/course-introduction-to-immunology
 Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
 Instructors: د. محمود محمد — دكتوراه العلوم الصيدلانية في الميكروبيولوجيا والمناعة، كلية الصيدلة، جامعة الأزهر
@@ -46,7 +46,7 @@ Lectures:
 6. Humoral Immune Response
 7. The Complement System
 
-### Introduction To Genetic Engineering
+### Introduction to Genetic Engineering
 URL: https://biosyneg.com/course-introduction-to-genetic-engineering
 Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
 Instructors: سلمى صبحي — باحثة في التكنولوجيا الحيوية، تطوير المستشعرات الحيوية والبيولوجيا الجزيئية
@@ -67,7 +67,7 @@ Lectures:
 7. Genome Editing: Knockout, Insertion and Replacement
 8. In Silico Cloning Design (Practical)
 
-### Introduction To Genetics
+### Introduction to Genetics
 URL: https://biosyneg.com/course-introduction-to-genetics
 Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
 Instructors: سلمى صبحي — باحثة في التكنولوجيا الحيوية، تطوير المستشعرات الحيوية والبيولوجيا الجزيئية
@@ -223,7 +223,7 @@ Lectures:
 ### Molecular Biology
 URL: https://biosyneg.com/course-molecular-biology-course-614141
 Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
-Instructors: د. اسراء المليجي — أخصائية معلوماتية حيوية، حاصلة على بكالوريوس العلوم، وتدرس حاليًا الماجستير في علم النسخ (Transcriptomics).
+Instructors: د. إسراء المليجي — أخصائية معلوماتية حيوية، حاصلة على بكالوريوس العلوم، وتدرس حاليًا الماجستير في علم النسخ (Transcriptomics).
 
 يقدم كورس البيولوجيا الجزيئية (Molecular Biology) رحلة تعليمية متكاملة لفهم الأساس الجزيئي للحياة، والتعرف على كيفية تخزين المعلومات الوراثية ونقلها والتعبير عنها داخل الخلايا.
 يتناول الكورس تركيب ووظيفة الأحماض النووية DNA وRNA، وآليات تضاعف DNA، وعمليتي النسخ والترجمة، وكيفية تصنيع البروتينات وتنظيم التعبير الجيني. كما يشرح دور الطفرات والتغيرات الجينية في التأثير على وظائف الخلايا، مع التعرف على أهم التقنيات المستخدمة في دراسة وتحليل المادة الوراثية، مثل PCR، والرحلان الكهربائي، وغيرها من التقنيات الجزيئية الحديثة.
@@ -245,7 +245,7 @@ Lectures:
 13. NGS
 14. ONT
 
-### Intro To Basic Microbiology
+### Intro to Basic Microbiology
 URL: https://biosyneg.com/course-microbiology-course-362803
 Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
 Instructors: د. شيماء محمد — مدرس الباثولوجيا الإكلينيكية، كلية الطب، جامعة عين شمس
@@ -378,7 +378,7 @@ Lectures:
 ### Computational Biology
 URL: https://biosyneg.com/course-computational-biology
 Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
-Instructors: د. اسراء المليجي — أخصائية معلوماتية حيوية، حاصلة على بكالوريوس العلوم، وتدرس حاليًا الماجستير في علم النسخ (Transcriptomics).
+Instructors: د. إسراء المليجي — أخصائية معلوماتية حيوية، حاصلة على بكالوريوس العلوم، وتدرس حاليًا الماجستير في علم النسخ (Transcriptomics).
 
 البيولوجيا الحاسوبية هي الطريق لتحويل البيانات البيولوجية الضخمة إلى نتائج يمكن فهمها ونشرها. تجمع هذه الدورة بين الشرح النظري والتطبيق العملي في 37 محاضرة، لتأخذك من أول قاعدة بيانات إلى تحليل التعبير الجيني.
 
@@ -428,7 +428,7 @@ Lectures:
 ### Structural Bioinformatics, Molecular Docking and Drug Design
 URL: https://biosyneg.com/course-structural-bioinformatics-molecular-docking-drug-design
 Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
-Instructors: د. شريف عرفه — دكتوراه في قسم الكيمياء الحيوية، جامعة توبنغن، ألمانيا
+Instructors: د. شريف عرفة — دكتوراه في قسم الكيمياء الحيوية، جامعة توبنغن، ألمانيا
 
 تصميم الأدوية بمساعدة الحاسوب أصبح خطوة أساسية في اكتشاف الأدوية الحديثة، لأنه يقلل عدد المركبات التي تحتاج إلى اختبار في المعمل. تأخذك هذه الدورة في مشروع متكامل خطوة بخطوة، من اختيار البروتين الهدف حتى تحليل نتائج الالتحام الجزيئي.
 
@@ -558,7 +558,7 @@ Lectures:
 12. الجزء النظري: 14 أسبوعًا أونلاين | الأسبوع 12: سلامة المنتج وفعاليته: التقييم السمي ودراسات الفعالية
 13. الجزء النظري: 14 أسبوعًا أونلاين | الأسبوع 13: الابتكار واتجاهات السوق وإدارة مشاريع البحث والتطوير
 14. الجزء النظري: 14 أسبوعًا أونلاين | الأسبوع 14: الذكاء الاصطناعي في البحث والتطوير التجميلي
-15. التدريب العملي: يومان في معمل Nano Gate | اليوم الأول: كريم مرطب طبيعي، سيروم زيتي، وباور شفاه أو كريم لليدين
+15. التدريب العملي: يومان في معمل Nano Gate | اليوم الأول: كريم مرطب طبيعي، سيروم زيتي، وبالم شفاه أو كريم لليدين
 16. التدريب العملي: يومان في معمل Nano Gate | اليوم الثاني: كريم احترافي بمستحلب وضبط pH، سيروم الهيالورونيك، وسيروم فيتامين C أو النياسيناميد
 
 ## FAQ

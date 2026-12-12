@@ -10,7 +10,7 @@
   const loadCatalog = async () => {
     if (catalog) return catalog;
     let keys = Object.keys(window.I18N_EN || {});
-    if (!keys.length) { try { const t = await fetch('js/i18n-en.js?v=876d326c').then((r) => r.text()); keys = [...t.matchAll(/^"((?:[^"\\]|\\.)+)":/gm)].map((m) => JSON.parse('"' + m[1] + '"')); } catch (e) { keys = []; } }
+    if (!keys.length) { try { const t = await fetch('js/i18n-en.js?v=253c24c8').then((r) => r.text()); keys = [...t.matchAll(/^"((?:[^"\\]|\\.)+)":/gm)].map((m) => JSON.parse('"' + m[1] + '"')); } catch (e) { keys = []; } }
     catalog = [...new Set(keys.map(norm))].filter((k) => /[؀-ۿ]/.test(k) && k.length > 1).sort((a, b) => a.length - b.length);
     return catalog;
   };

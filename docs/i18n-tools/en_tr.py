@@ -17,7 +17,7 @@ IDX = {
 50: "Live online sessions on a set schedule with limited seats.", 51: "A clear schedule for every session",
 52: "Assignments, assessment and instructor follow-up", 53: "Attendance and join link on your page", 54: "See upcoming sessions",
 55: "Most watched", 56: "The most popular recorded courses in life and medical sciences", 57: "Newest", 58: "Oldest", 59: "Recorded course",
-61: "Beginner", 62: "Dr. Gharib El-Sayed", 64: "More courses", 65: "Welcome to Biosyn", 66: "Advancing knowledge through the scientific method",
+61: "Beginner", 62: "Dr. Ghareeb S. El-Sayed", 64: "More courses", 65: "Welcome to Biosyn", 66: "Advancing knowledge through the scientific method",
 67: "Biosyn is the first platform offering scientific and medical courses in Arabic, dedicated to scientific research and educational services. We offer training and professional development plans for students, researchers and academics in scientific and medical fields.",
 68: "Learn more about us", 69: "Pick your course — recorded or interactive", 70: "Arabic lectures by leading researchers and academics",
 71: "Apply what you learn with the scientific method", 72: "Plans", 73: "One subscription — study every recorded course on the platform",
