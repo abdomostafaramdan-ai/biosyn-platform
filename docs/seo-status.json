@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-13T06:47:30+00:00",
+ "built_at": "2026-12-13T22:42:00+00:00",
  "sitemap_urls": 66,
  "indexable": [
   {
@@ -170,12 +170,12 @@
    "url": "https://biosyneg.com/teacher-nada-salah.html"
   },
   {
-   "name": "د. ناردين زريف",
-   "url": "https://biosyneg.com/teacher-nardine-zarif.html"
-  },
-  {
    "name": "د. زينب رياض",
    "url": "https://biosyneg.com/teacher-zienab-ryad.html"
+  },
+  {
+   "name": "د. ناردين زريف",
+   "url": "https://biosyneg.com/teacher-nardine-zarif.html"
   }
  ],
  "ai_training": true,

@@ -12,7 +12,7 @@
 - Certificates: every completed course issues a Biosyn Eg certificate of completion with an ID and QR code, verifiable at https://biosyneg.com/verify
 - Payment in Egypt: cards, mobile wallets (e.g. Vodafone Cash), Fawry, InstaPay; international payments available
 - Founded: 2020, by Abdo Mostafa (B.Sc. in Science)
-- Served: more than 20,233 students, researchers and university staff in 46 countries
+- Served: more than 20,242 students, researchers and university staff in 46 countries
 - About page: https://biosyneg.com/about
 
 - 20 ألف طالب
@@ -63,8 +63,8 @@
 - [سلمى صبحي](https://biosyneg.com/teacher-salma-sobhy): باحثة في التكنولوجيا الحيوية، تطوير المستشعرات الحيوية والبيولوجيا الجزيئية
 - [د. إسراء المليجي](https://biosyneg.com/teacher-esraa-elmeligy): أخصائية معلوماتية حيوية، حاصلة على بكالوريوس العلوم، وتدرس حاليًا الماجستير في علم النسخ (Transcriptomics).
 - [م. ندى صلاح](https://biosyneg.com/teacher-nada-salah): باحثة في علوم الأعصاب الحسابية
-- [د. ناردين زريف](https://biosyneg.com/teacher-nardine-zarif): رئيس قسم البحث السريري، مستشفى الأنفوشي، الإسكندرية، مصر 
 - [د. زينب رياض](https://biosyneg.com/teacher-zienab-ryad): مديرة البحث والتطوير في مجال مستحضرات التجميل
+- [د. ناردين زريف](https://biosyneg.com/teacher-nardine-zarif): رئيس قسم البحث السريري، مستشفى الأنفوشي، الإسكندرية، مصر
 
 ## Biosyn for Freelance (sister platform)
 - Website: https://www.biosynforfreelance.com/ — a freelance marketplace for scientific and medical fields, run by Biosyn Eg (Cairo, Egypt); Arabic and English
