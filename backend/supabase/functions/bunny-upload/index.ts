@@ -6,11 +6,11 @@ import { STREAM, accountKey, defaultLib, ensureReferrers, libKey, listLibraries,
 // Bunny Stream bridge. The browser never sees a Bunny key.
 //   { action: 'status' }                               -> { ready }
 //   { action: 'create', lesson_id }                    -> instructor: TUS slot for a lesson of their draft proposal
-//   { action: 'create_audition' }                      -> guest lecturer: TUS slot for their own demo video
+//   { action: 'create_signup_demo', name? }            -> anyone (no account yet): TUS slot for the 3-minute teaching
+//                                                         demo on the instructor sign-up form; capped per IP and per day
 //   { action: 'create_admin', title }                  -> admin: TUS slot for a lecture
 //   { action: 'import', lesson_id } / 'import_all'     -> Bunny downloads a lesson's Drive/Dropbox link
-//   { action: 'import_audition' }                      -> Bunny downloads the caller's demo video link
-//   { action: 'preview', lesson_id | application_id | video_id, library_id? } -> staff: player URL
+//   { action: 'preview', lesson_id | video_id, library_id? } -> staff: player URL
 //   { action: 'libraries' }                            -> admin: all Stream libraries (needs account key)
 //   { action: 'library_videos', library_id }           -> admin: videos in one library
 
@@ -39,7 +39,7 @@ async function findByTag(lib: string, tag: string) {
   const it = ((await r.json()).items ?? []).find((v: any) => String(v.title ?? '').includes(tag));
   return it ? String(it.guid) : null;
 }
-// `table` is the row's home: proposal_lessons for a course lesson, guest_applications for a demo video.
+// `table` is the row's home (proposal_lessons for a course lesson).
 async function importFromUrl(sb: any, row: any, titlePrefix: string, table = 'proposal_lessons', label = '') {
   if (isYouTube(row.video_url)) return { error: 'youtube' };
   const lib = defaultLib(), tag = `[bp-${String(row.id)}]`;
@@ -61,6 +61,22 @@ Deno.serve(withCors(async (req) => {
   const sb = admin();
   await loadSecrets(sb);
   if (body.action === 'status') return json({ ready: uploadsReady(), libraries: !!accountKey() });
+
+  // The instructor sign-up form runs before the account exists (email sign-up waits for the confirmation mail),
+  // so this slot needs no user. Abuse is bounded by a per-IP and a site-wide daily cap, and the slot is recorded in
+  // signup_demos so handle_new_user / apply_instructor only accept a video id this function issued.
+  if (body.action === 'create_signup_demo') {
+    if (!uploadsReady()) return json({ error: 'uploads not configured' }, 503);
+    const ip = (req.headers.get('x-forwarded-for') ?? 'na').split(',')[0].trim();
+    const hit = async (k: string, n: number) => (await sb.rpc('chat_hit', { p_key: k, p_limit: n })).data !== false;
+    if (!(await hit('demo-ip:' + ip, 6)) || !(await hit('demo-all', 300))) return json({ error: 'too many uploads, try again tomorrow' }, 429);
+    try {
+      const lib = defaultLib(), who = String(body.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Applicant';
+      const guid = await createVideo(lib, `Instructor demo — ${who}`);
+      await sb.from('signup_demos').insert({ video_id: guid, library_id: lib, ip });
+      return json(await tusAuth(lib, guid));
+    } catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
+  }
 
   const user = await currentUser(req);
   if (!user) return json({ error: 'unauthorized' }, 401);
@@ -93,23 +109,6 @@ Deno.serve(withCors(async (req) => {
       return json(await tusAuth(lib, guid));
     }
 
-    // A guest lecturer's own demo video. One per application, and only while it is a draft,
-    // so a submitted application cannot have its video swapped underneath the reviewer.
-    if (body.action === 'create_audition' || body.action === 'import_audition') {
-      const { data: g } = await sb.from('guest_applications').select('id,user_id,status,full_name,topic,video_url,bunny_video_id').eq('user_id', user.id).maybeSingle();
-      if (!g) return json({ error: 'no application' }, 404);
-      if ((g as any).status !== 'draft') return json({ error: 'already submitted' }, 409);
-      if (!(await allow('bunny-audition', 12))) return json({ error: 'daily upload limit reached' }, 429);
-      if (body.action === 'create_audition') {
-        const guid = await createVideo(lib, `Audition — ${(g as any).full_name} — ${(g as any).topic}`);
-        await sb.from('guest_applications').update({ bunny_video_id: guid, bunny_library_id: lib, uploaded: false }).eq('id', (g as any).id);
-        return json(await tusAuth(lib, guid));
-      }
-      if (!(g as any).video_url) return json({ error: 'no link' }, 400);
-      if ((g as any).bunny_video_id) return json({ video_id: (g as any).bunny_video_id });
-      return json(await importFromUrl(sb, g, 'Audition', 'guest_applications', `${(g as any).full_name} — ${(g as any).topic}`));
-    }
-
     if (body.action === 'import' || body.action === 'import_all') {
       const staff = await isRole('is_staff');
       const sel = 'id,title,video_url,bunny_video_id,proposal_id,course_proposals!inner(user_id,status,title)';
@@ -138,10 +137,6 @@ Deno.serve(withCors(async (req) => {
       if (body.lesson_id) {
         const { data: l } = await sb.from('proposal_lessons').select('bunny_video_id,bunny_library_id').eq('id', String(body.lesson_id)).single();
         guid = (l as any)?.bunny_video_id ?? ''; vlib = (l as any)?.bunny_library_id || lib;
-      }
-      if (body.application_id) {
-        const { data: g } = await sb.from('guest_applications').select('bunny_video_id,bunny_library_id').eq('id', String(body.application_id)).single();
-        guid = (g as any)?.bunny_video_id ?? ''; vlib = (g as any)?.bunny_library_id || lib;
       }
       if (!guid) return json({ error: 'no video' }, 404);
       const tk = sec('BUNNY_TOKEN_KEY');

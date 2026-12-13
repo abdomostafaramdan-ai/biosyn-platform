@@ -41,3 +41,4 @@
 .bx-inst { display: grid; gap: 16px; padding: 14px; border-radius: var(--radius-md); border: 1px dashed var(--border, rgba(255,255,255,.18)); }
 .bx-inst[hidden], #r-wa-box[hidden], #c-wa-box[hidden] { display: none; }
 .bx-req { color: var(--danger-text, #f87171); }
+.bx-inst .bx-prog { flex: none; margin-top: 8px; }

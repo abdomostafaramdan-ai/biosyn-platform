@@ -16,6 +16,17 @@
     try { const u = await sb.storage.signedUrl('applications', b.dataset.appfile, 600); if (w) w.location.href = u; else location.href = u; }
     catch (x) { if (w) w.close(); ui.toast(arErr(x), 'err'); }
   });
+  // the 3-minute teaching demo from the instructor sign-up form lives on Bunny Stream: open a staff player link
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-appvideo]'); if (!b) return;
+    const [lib, vid] = b.dataset.appvideo.split('/');
+    const w = window.open('', '_blank');
+    try {
+      const r = await sb.fn('bunny-upload', { action: 'preview', video_id: vid, library_id: lib });
+      if (!r.url) throw new Error(r.error || 'no video');
+      if (w) w.location.href = r.url; else location.href = r.url;
+    } catch (x) { if (w) w.close(); ui.toast(/no video/.test(x.message || '') ? 'الفيديو لسه بيتجهّز على Bunny، جرّب بعد دقيقة.' : arErr(x), 'err'); }
+  });
   async function setReqStatus(id, status) { await sb.update('requests', { id: 'eq.' + id }, { status }); }
   function reqCard(r, usersById, lessonsByProp) {
     const pid = r.payload && r.payload.proposal_id;
@@ -24,7 +35,7 @@
     const lessonsHtml = pid ? `<div class="bx-reqlessons"><b>الدروس والفيديوهات</b><ol>${ls.map((l) => `<li>${esc(l.title)} ${l.video_url ? `<a class="bx-linkbtn" href="${esc(l.video_url)}" target="_blank" rel="noopener">فتح رابط الفيديو</a>` : ''}${l.bunny_video_id ? ` <span class="bx-st bx-st-ok">مرفوع على Bunny</span>` : ''}${!l.video_url && !l.bunny_video_id ? ' <small class="bx-hint">بدون فيديو</small>' : ''}</li>`).join('') || '<li class="bx-hint">لا توجد دروس</li>'}</ol><button class="bs-btn bs-btn-secondary bs-btn-sm" data-act="proposal" data-pid="${esc(pid)}">فتح الدورة المقدّمة ومشاهدة الفيديوهات</button></div>` : '';
     const isRefund = r.type === 'refund';
     return `<article class="bx-reqcard" data-r="${r.id}"><div class="bx-spread" style="gap:8px;flex-wrap:wrap"><div><b>${esc(r.name)}</b> <span class="bx-hint">· ${esc(D.reqType[r.type] || r.type)} · ${D.dateTime(r.created_at)}</span></div>${D.badge('req', r.status)}</div>
-      <dl><div><dt>التواصل</dt><dd class="bx-kbd">${esc(r.email || '')}${r.phone ? ' · ' + esc(r.phone) : ''}</dd></div>${f.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${typeof v === 'string' && /^file:applications\/[\w-]+\/[\w.-]+$/.test(v) ? `<button type="button" class="bs-btn bs-btn-secondary bs-btn-sm" data-appfile="${esc(v.slice(18))}">📎 فتح الملف</button>` : esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd></div>`).join('')}</dl>${lessonsHtml}
+      <dl><div><dt>التواصل</dt><dd class="bx-kbd">${esc(r.email || '')}${r.phone ? ' · ' + esc(r.phone) : ''}</dd></div>${f.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${typeof v === 'string' && /^file:applications\/[\w-]+\/[\w.-]+$/.test(v) ? `<button type="button" class="bs-btn bs-btn-secondary bs-btn-sm" data-appfile="${esc(v.slice(18))}">📎 فتح الملف</button>` : typeof v === 'string' && /^bunny:\d+\/[0-9a-f-]{36}$/.test(v) ? `<button type="button" class="bs-btn bs-btn-secondary bs-btn-sm" data-appvideo="${esc(v.slice(6))}">▶ تشغيل الفيديو</button>` : esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd></div>`).join('')}</dl>${lessonsHtml}
       <div class="bx-btnrow">
         ${isRefund && isAdmin() && ['new', 'in_review'].includes(r.status) ? `<button class="bs-btn bs-btn-primary bs-btn-sm" data-act="refund" data-pay="${esc(r.payload.payment_id)}">تنفيذ الاسترداد</button>` : ''}
         ${r.status === 'new' ? '<button class="bs-btn bs-btn-secondary bs-btn-sm" data-act="in_review">قيد المراجعة</button>' : ''}
@@ -968,25 +979,6 @@
       $$('[data-pp]', main).forEach((b) => (b.onclick = () => proposalModal(ps.find((p) => p.id === b.dataset.pp))));
     },
 
-    async guests(main) {
-      const gs = await sb.get('guest_applications', { select: '*', status: 'neq.draft', order: 'submitted_at.desc' }).catch(() => []);
-      const ST = { submitted: ['جديد', 'warn'], under_review: ['قيد المراجعة', 'info'], accepted: ['مقبول', 'ok'], rejected: ['مرفوض', 'danger'] };
-      const dur = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '—');
-      D.setBadge('guests', gs.filter((g) => g.status === 'submitted').length);
-      main.innerHTML = D.panel('محاضرون ضيوف — فيديوهات الشرح',
-        `<p class="bx-hint" style="margin-top:0">كل واحد رفع فيديو لحد 3 دقائق بيشرح فيه موضوع، عشان تقيّم أسلوبه في الشرح قبل ما تدعوه. افتح الطلب، اتفرج على الفيديو، وقيّم من 1 لـ 5 واقبل أو ارفض. الفيديو ده للتقييم بس ومش بيتنشر.</p>` +
-        D.table(['المتقدم', 'الموضوع', 'الفيديو', 'التاريخ', 'التقييم', 'الحالة', ''], gs.map((g) => [
-          `<b>${esc(g.full_name || '—')}</b><br><small class="bx-hint" dir="ltr">${esc(g.email || '')}</small>`,
-          `${esc(g.topic || '—')}<br><small class="bx-hint">${esc(g.specialty || '')}</small>`,
-          g.uploaded ? `<span class="bx-st bx-st-ok">مرفوع · ${dur(g.duration_seconds)}</span>` : g.video_url ? '<span class="bx-st bx-st-info">رابط</span>' : '<span class="bx-st bx-st-mute">بدون</span>',
-          D.date(g.submitted_at || g.created_at),
-          g.style_rating ? `${'★'.repeat(g.style_rating)}<span style="opacity:.3">${'★'.repeat(5 - g.style_rating)}</span>` : '—',
-          `<span class="bx-st bx-st-${(ST[g.status] || ['', 'mute'])[1]}">${(ST[g.status] || [g.status])[0]}</span>`,
-          `<button class="bx-linkbtn" data-gg="${g.id}">فتح</button>`,
-        ]), 'لسه محدش قدّم فيديو شرح.'));
-      $$('[data-gg]', main).forEach((b) => (b.onclick = () => guestModal(gs.find((g) => g.id === b.dataset.gg))));
-    },
-
     async forms(main) {
       const [forms, subs, reqs] = await Promise.all([sb.get('forms', { select: '*', order: 'created_at.desc' }).catch(() => []), sb.get('form_submissions', { select: 'id,form_id,status' }).catch(() => []), sb.get('requests', { select: 'id,type,status' }).catch(() => [])]);
       const cnt = {}; subs.forEach((x) => { const c = (cnt[x.form_id] = cnt[x.form_id] || { all: 0, new: 0 }); c.all++; if (x.status === 'new') c.new++; });
@@ -1290,61 +1282,6 @@
       };
     });
   }
-  // A guest lecturer's demo video: watch it, score how they explain, accept or reject.
-  // The note is shown to the applicant on the teach page, so it is written for them to read.
-  function guestModal(g) {
-    if (!g) return ui.toast('الطلب غير موجود.', 'err');
-    const dur = g.duration_seconds ? `${Math.floor(g.duration_seconds / 60)}:${String(g.duration_seconds % 60).padStart(2, '0')}` : '';
-    const row = (k, v) => (v ? `<div><span class="bx-hint">${k}</span><br>${esc(v)}</div>` : '');
-    ui.modal(`<h3>${esc(g.full_name || '')}</h3>
-      <p class="bx-hint" style="margin-top:0" dir="ltr">${esc(g.email || '')}${g.phone ? ' · ' + esc(g.phone) : ''}</p>
-      <div class="row2" style="gap:12px">
-        ${row('الموضوع', g.topic)}${row('التخصص', g.specialty)}${row('الجهة', g.affiliation)}${row('الجمهور', g.audience)}
-      </div>
-      ${g.topic_note ? `<p style="margin:10px 0 0">${esc(g.topic_note)}</p>` : ''}
-      <div class="bx-btnrow" style="margin-top:12px">
-        ${g.uploaded ? `<button class="bs-btn bs-btn-secondary bs-btn-sm" data-pv>▶ شغّل الفيديو${dur ? ' · ' + dur : ''}</button>` : ''}
-        ${g.video_url ? `<a class="bx-linkbtn" href="${esc(g.video_url)}" target="_blank" rel="noopener">فتح الرابط</a>` : ''}
-      </div>
-      <div id="gvbox"></div>
-      <div class="bx-field" style="margin-top:14px"><label for="g-rate">تقييم أسلوب الشرح</label>
-        <select id="g-rate" class="bx-select"><option value="">بدون تقييم</option>${[1, 2, 3, 4, 5].map((n) => `<option value="${n}"${g.style_rating === n ? ' selected' : ''}>${n} — ${['ضعيف', 'مقبول', 'كويس', 'كويس جدًا', 'ممتاز'][n - 1]}</option>`).join('')}</select></div>
-      <div class="bx-field"><label for="g-note">ملاحظة تظهر للمتقدم</label><textarea id="g-note" class="bx-textarea" placeholder="سبب القبول أو الرفض، أو ما الذي يحسّن الشرح.">${esc(g.review_note || '')}</textarea></div>
-      <div class="bx-formmsg" aria-live="polite"></div>
-      <div class="bx-modal-actions">
-        <button class="bs-btn bs-btn-primary" data-acc>قبول</button>
-        <button class="bs-btn bs-btn-secondary" data-rev>قيد المراجعة</button>
-        <button class="bs-btn bs-btn-ghost" data-rej>رفض</button>
-        <button class="bs-btn bs-btn-ghost" data-x>إغلاق</button>
-      </div>`, (m, close) => {
-      const msg = $('.bx-formmsg', m);
-      $('[data-x]', m).onclick = close;
-      const pv = $('[data-pv]', m);
-      if (pv) pv.onclick = async () => {
-        pv.disabled = true;
-        try {
-          const r = await sb.fn('bunny-upload', { action: 'preview', application_id: g.id });
-          $('#gvbox', m).innerHTML = `<div style="position:relative;padding-top:56.25%;margin-top:10px;border-radius:12px;overflow:hidden;background:#000"><iframe src="${esc(r.url)}" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>`;
-        } catch (e) { say(msg, e.status === 503 ? 'اربط Bunny من «التكاملات» لعرض الفيديو.' : arErr(e), 'err'); }
-        pv.disabled = false;
-      };
-      // the trigger stamps reviewed_at / reviewed_by, so only the decision is sent
-      const save = async (status, confirmText) => {
-        if (confirmText && !confirm(confirmText)) return;
-        const rate = $('#g-rate', m).value;
-        say(msg, 'جارٍ الحفظ…');
-        try {
-          await sb.update('guest_applications', { id: 'eq.' + g.id }, { status, style_rating: rate ? Number(rate) : null, review_note: $('#g-note', m).value.trim() || null });
-          ui.toast(status === 'accepted' ? 'تم القبول.' : status === 'rejected' ? 'تم الرفض.' : 'اتحوّل لقيد المراجعة.');
-          close(); D.reload();
-        } catch (e) { say(msg, arErr(e), 'err'); }
-      };
-      $('[data-rev]', m).onclick = () => save('under_review');
-      $('[data-acc]', m).onclick = () => save('accepted', `قبول ${g.full_name} كمحاضر ضيف؟`);
-      $('[data-rej]', m).onclick = () => save('rejected', 'رفض الطلب؟');
-    });
-  }
-
   const formBuilder = (f) => window.FormsUI.builder(f), formResponses = (f) => window.FormsUI.responses(f);
 
   // ---------- import lectures from a Bunny Stream library ----------
@@ -1591,7 +1528,7 @@
   window.BiosynPages.admin = async () => {
     me = await D.guard(['admin', 'support']); if (!me) return;
     if (!(await mfaGate())) return;
-    const items = [{ id: 'home', label: 'اليوم', icon: 'home' }, { id: 'insights', label: 'مركز التحليلات', icon: 'chart' }, { id: 'finance', label: 'الحسابات', icon: 'coin' }, { id: 'requests', label: 'صندوق الطلبات', icon: 'inbox' }, { id: 'proposals', label: 'دورات مقدّمة', icon: 'book' }, { id: 'guests', label: 'محاضرون ضيوف', icon: 'users' }, { id: 'courses', label: 'الدورات', icon: 'book' }, { id: 'imonitor', label: 'متابعة المحاضرين', icon: 'users' }, { id: 'faculties', label: 'الكليات والتخصصات', icon: 'list' }, { id: 'traffic', label: 'زيارات المنصة', icon: 'chart' }, { id: 'seo', label: 'السيو والظهور', icon: 'chart' }, { id: 'about', label: 'صفحة من نحن', icon: 'book' }, { id: 'social', label: 'السوشيال والنشرة البريدية', icon: 'users' }, { id: 'texts', label: 'نصوص الموقع', icon: 'book' }, { id: 'news', label: 'الأخبار والفعاليات', icon: 'book' }, { id: 'testimonials', label: 'آراء الطلاب', icon: 'chat' }, { id: 'analytics', label: 'تحليلات الدورات', icon: 'chart' }, { id: 'users', label: 'المستخدمون', icon: 'users' }, { id: 'subs', label: 'الاشتراكات السارية', icon: 'card' }, { id: 'security', label: 'مركز الأمان', icon: 'ticket' }, { id: 'campaign', label: 'حملة إعادة التفعيل', icon: 'inbox' }, { id: 'mailcampaigns', label: 'حملات البريد', icon: 'inbox' }, { id: 'emails', label: 'رسائل البريد', icon: 'inbox' }, { id: 'payments', label: 'المدفوعات', icon: 'card' }, { id: 'tickets', label: 'التذاكر والشكاوى', icon: 'ticket' }, { id: 'questions', label: 'أسئلة الطلاب', icon: 'chat' }, { id: 'payouts', label: 'سحوبات المحاضرين', icon: 'coin' }, { id: 'contracts', label: 'عقود المحاضرين', icon: 'list' }, { id: 'plans', label: 'الباقات والأسعار', icon: 'list' }, { id: 'coupons', label: 'كوبونات الخصم', icon: 'card' }, { id: 'forms', label: 'النماذج والردود', icon: 'inbox' }, { id: 'instructors', label: 'المحاضرون في الموقع', icon: 'users' }, { id: 'blog', label: 'المدونة', icon: 'book' }, { id: 'integrations', label: 'التكاملات', icon: 'card' }, { id: 'settings', label: 'الإعدادات', icon: 'list' }];
+    const items = [{ id: 'home', label: 'اليوم', icon: 'home' }, { id: 'insights', label: 'مركز التحليلات', icon: 'chart' }, { id: 'finance', label: 'الحسابات', icon: 'coin' }, { id: 'requests', label: 'صندوق الطلبات', icon: 'inbox' }, { id: 'proposals', label: 'دورات مقدّمة', icon: 'book' }, { id: 'courses', label: 'الدورات', icon: 'book' }, { id: 'imonitor', label: 'متابعة المحاضرين', icon: 'users' }, { id: 'faculties', label: 'الكليات والتخصصات', icon: 'list' }, { id: 'traffic', label: 'زيارات المنصة', icon: 'chart' }, { id: 'seo', label: 'السيو والظهور', icon: 'chart' }, { id: 'about', label: 'صفحة من نحن', icon: 'book' }, { id: 'social', label: 'السوشيال والنشرة البريدية', icon: 'users' }, { id: 'texts', label: 'نصوص الموقع', icon: 'book' }, { id: 'news', label: 'الأخبار والفعاليات', icon: 'book' }, { id: 'testimonials', label: 'آراء الطلاب', icon: 'chat' }, { id: 'analytics', label: 'تحليلات الدورات', icon: 'chart' }, { id: 'users', label: 'المستخدمون', icon: 'users' }, { id: 'subs', label: 'الاشتراكات السارية', icon: 'card' }, { id: 'security', label: 'مركز الأمان', icon: 'ticket' }, { id: 'campaign', label: 'حملة إعادة التفعيل', icon: 'inbox' }, { id: 'mailcampaigns', label: 'حملات البريد', icon: 'inbox' }, { id: 'emails', label: 'رسائل البريد', icon: 'inbox' }, { id: 'payments', label: 'المدفوعات', icon: 'card' }, { id: 'tickets', label: 'التذاكر والشكاوى', icon: 'ticket' }, { id: 'questions', label: 'أسئلة الطلاب', icon: 'chat' }, { id: 'payouts', label: 'سحوبات المحاضرين', icon: 'coin' }, { id: 'contracts', label: 'عقود المحاضرين', icon: 'list' }, { id: 'plans', label: 'الباقات والأسعار', icon: 'list' }, { id: 'coupons', label: 'كوبونات الخصم', icon: 'card' }, { id: 'forms', label: 'النماذج والردود', icon: 'inbox' }, { id: 'instructors', label: 'المحاضرون في الموقع', icon: 'users' }, { id: 'blog', label: 'المدونة', icon: 'book' }, { id: 'integrations', label: 'التكاملات', icon: 'card' }, { id: 'settings', label: 'الإعدادات', icon: 'list' }];
     await D.shell({ title: 'لوحة الإدارة', who: me.full_name || sb.user.email, sub: D.roleAr[me.role], items, views });
     // live counters: new requests + open refund requests (refreshes every minute and when the tab regains focus)
     let lastRef = -1, lastCrit = -1;

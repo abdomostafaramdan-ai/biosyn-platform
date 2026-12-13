@@ -55,7 +55,14 @@
         if (!/\.(pdf|docx?|jpe?g|png|webp)$/i.test(cv.name)) return { err: 'ارفع ملف PDF أو Word أو صورة.', el: '#' + k + '-cv' };
         if (cv.size > 10 * 1024 * 1024) return { err: 'الملف أكبر من 10 ميجا، اضغطه أو قسّم الصور بجودة أقل.', el: '#' + k + '-cv' };
       }
-      return { wa, inst: isInst(k), sp: $('#' + k + '-sp').value.trim(), tt: $('#' + k + '-tt').value, cv };
+      let vid = null;
+      if (isInst(k)) {
+        const el = $('#' + k + '-vid'); vid = el && el.files && el.files[0];
+        if (!vid) return { err: 'ارفع فيديو شرح قصير (3 دقائق بحد أقصى)، ده إلزامي عشان نتعرف على أسلوبك في الشرح.', el: '#' + k + '-vid' };
+        if (!/^video\//.test(vid.type) && !/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(vid.name)) return { err: 'اختر ملف فيديو (MP4 أو MOV).', el: '#' + k + '-vid' };
+        if (vid.size > DEMO_MAX_BYTES) return { err: 'الفيديو أكبر من 1 جيجا، صوّره بجودة أقل.', el: '#' + k + '-vid' };
+      }
+      return { wa, inst: isInst(k), sp: $('#' + k + '-sp').value.trim(), tt: $('#' + k + '-tt').value, cv, vid };
     };
     // CV + certificates (one file) -> private applications bucket; returns 'applications/<uuid>/cv-certs.<ext>'
     const uploadCv = async (fl) => {
@@ -63,6 +70,47 @@
       try { await sb.storage.upload('applications', path, fl); }
       catch (x) { throw new Error(/mime|type/i.test(x.message) ? 'نوع الملف غير مدعوم، ارفع PDF أو Word أو صورة.' : /size|large|exceed/i.test(x.message) ? 'الملف أكبر من 10 ميجا.' : 'تعذّر رفع الملف، حاول مرة أخرى.'); }
       return 'applications/' + path;
+    };
+    // Teaching demo video (3 minutes max) -> Bunny Stream over TUS, straight from the browser.
+    // The slot comes from bunny-upload `create_signup_demo`, which works before the account exists.
+    const DEMO_MAX_SECONDS = 185, DEMO_MAX_BYTES = 1024 * 1024 * 1024;
+    const fmtDur = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+    // duration is read in the browser first, so an over-long take is caught before a long upload
+    const probeDemo = (f) => new Promise((res) => {
+      const v = document.createElement('video'), u = URL.createObjectURL(f); let done = false;
+      const end = (d) => { if (done) return; done = true; URL.revokeObjectURL(u); res(d); };
+      v.preload = 'metadata'; v.onloadedmetadata = () => end(Number.isFinite(v.duration) ? v.duration : null); v.onerror = () => end(null);
+      v.src = u; setTimeout(() => end(null), 8000);
+    });
+    const checkDemo = async (k, f) => {
+      const d = await probeDemo(f);
+      if (d && d > DEMO_MAX_SECONDS) return { err: `الفيديو مدته ${fmtDur(d)} والحد الأقصى 3 دقائق. قصّه وارفعه تاني.`, el: '#' + k + '-vid' };
+      return {};
+    };
+    ['r', 'c'].forEach((k) => { const el = $('#' + k + '-vid'); if (el) el.onchange = async () => { const f = el.files[0]; if (!f) return; const c = await checkDemo(k, f); el.setCustomValidity(c.err || ''); if (c.err) { el.reportValidity(); } }; });
+    let tusP = null;
+    const loadTus = () => window.tus ? Promise.resolve() : (tusP = tusP || new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tus-js-client@4.1.0/dist/tus.min.js';
+      s.onload = ok; s.onerror = () => { tusP = null; no(new Error('تعذّر تحميل أداة رفع الفيديو، حاول مرة أخرى.')); }; document.head.appendChild(s);
+    }));
+    // -> '<library>/<video>' ; onPct(0..100) for the button label
+    const uploadDemo = async (k, f, name, onPct) => {
+      await loadTus();
+      let a; try { a = await sb.fn('bunny-upload', { action: 'create_signup_demo', name }); }
+      catch (x) { throw new Error(/too many/i.test(x.message) ? 'وصلت للحد اليومي لرفع الفيديوهات، حاول بكرة.' : /not configured/i.test(x.message) ? 'رفع الفيديو متوقف مؤقتًا، حاول بعد شوية.' : 'تعذّر تجهيز رفع الفيديو، حاول مرة أخرى.'); }
+      const bar = $('#' + k + '-vprog'); if (bar) bar.hidden = false;
+      await new Promise((ok, no) => {
+        const up = new window.tus.Upload(f, {
+          endpoint: a.endpoint, retryDelays: [0, 3000, 5000, 10000, 20000, 60000], chunkSize: 50 * 1024 * 1024,
+          headers: { AuthorizationSignature: a.signature, AuthorizationExpire: String(a.expire), VideoId: a.video_id, LibraryId: String(a.library_id) },
+          metadata: { filetype: f.type || 'video/mp4', title: 'Instructor demo — ' + (name || '') },
+          onError: () => no(new Error('توقف رفع الفيديو، اتأكد من النت وحاول مرة أخرى.')),
+          onProgress: (s, t) => { const p = Math.floor((s / t) * 100); if (bar) bar.firstElementChild.style.width = p + '%'; onPct && onPct(p); },
+          onSuccess: ok,
+        });
+        up.start();
+      });
+      return a.library_id + '/' + a.video_id;
     };
     const INST_OK = 'تم إنشاء حسابك ووصل طلب الانضمام كمحاضر لفريق Biosyn. سنراجعه ونتواصل معك على الواتساب أو البريد، وبعد الموافقة تظهر لك «لوحة المحاضر» من نفس الحساب.';
     wireExtras('r'); wireExtras('c');
@@ -110,10 +158,15 @@
         const b = $('button[type=submit]', f); b.disabled = true;
         try {
           let docs = null;
-          if (x.inst) { m.className = 'bx-formmsg'; m.textContent = 'جارٍ رفع الملف…'; docs = await uploadCv(x.cv); }
+          let demo = null;
+          if (x.inst) {
+            const c = await checkDemo('c', x.vid); if (c.err) { b.disabled = false; m.className = 'bx-formmsg err'; m.textContent = c.err; $(c.el).focus(); return; }
+            m.className = 'bx-formmsg'; m.textContent = 'جارٍ رفع الملف…'; docs = await uploadCv(x.cv);
+            demo = await uploadDemo('c', x.vid, sb.user.user_metadata && sb.user.user_metadata.full_name || sb.user.email, (p) => { m.textContent = `جارٍ رفع الفيديو… ${p}%`; });
+          }
           await sb.update('profiles', { id: 'eq.' + sb.user.id }, { phone: ph, whatsapp: x.wa, country: iso });
           if (x.inst) {
-            await sb.rpc('apply_instructor', { p_specialty: x.sp, p_teach: x.tt, p_docs: docs });
+            await sb.rpc('apply_instructor', { p_specialty: x.sp, p_teach: x.tt, p_docs: docs, p_video: demo });
             window.track && track('lead', { type: 'instructor_signup' });
             m.className = 'bx-formmsg ok'; m.textContent = INST_OK; setTimeout(() => location.replace(nextUrl()), 4000); return;
           }
@@ -197,9 +250,16 @@
       busy(b, 'جارٍ إنشاء الحساب…'); say('#m-up', '');
       try {
         let ref = null; try { ref = localStorage.getItem('biosyn.ref'); } catch {}
-        let docs = null; if (x.inst) { busy(b); busy(b, 'جارٍ رفع الملف…'); docs = await uploadCv(x.cv); busy(b); busy(b, 'جارٍ إنشاء الحساب…'); }
+        let docs = null, demo = null;
+        if (x.inst) {
+          const c = await checkDemo('r', x.vid); if (c.err) { busy(b); $(c.el).focus(); return say('#m-up', c.err, 'err'); }
+          busy(b); busy(b, 'جارٍ رفع الملف…'); docs = await uploadCv(x.cv);
+          busy(b); busy(b, 'جارٍ رفع الفيديو…');
+          demo = await uploadDemo('r', x.vid, n, (p) => { const l = b.querySelector('.bx-btnspin'); if (l && l.nextSibling) l.nextSibling.textContent = `جارٍ رفع الفيديو… ${p}%`; });
+          busy(b); busy(b, 'جارٍ إنشاء الحساب…');
+        }
         const r = await sb.auth.signUp(e, p, n, { phone: ph, whatsapp: x.wa, country: iso, ...(ref ? { ref } : {}),
-          ...(x.inst ? { account_type: 'instructor', specialty: x.sp, teach: x.tt, docs } : {}) });
+          ...(x.inst ? { account_type: 'instructor', specialty: x.sp, teach: x.tt, docs, demo_video: demo } : {}) });
         window.track && track('sign_up', { account_type: x.inst ? 'instructor' : 'student' });
         if (!r.access_token) { busy(b); return sentView(e, x.inst); }
         if (x.inst) { say('#m-up', INST_OK, 'ok'); setTimeout(() => (location.href = nextUrl()), 4000); }
