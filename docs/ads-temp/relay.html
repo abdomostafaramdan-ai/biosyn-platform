@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>relay</title><p id="s">sending…</p>
+<script>
+(async()=>{const s=document.getElementById('s');const names=await (await fetch('list.json',{cache:'no-store'})).json();
+const t=window.opener;if(!t){s.textContent='no opener';return;}
+for(const n of names){const buf=await (await fetch(n,{cache:'no-store'})).arrayBuffer();t.postMessage({biosynAd:{name:n,buf}},'https://adsmanager.facebook.com');}
+t.postMessage({biosynAdDone:names.length},'https://adsmanager.facebook.com');s.textContent='sent '+names.length;setTimeout(()=>window.close(),2000);})();
+</script>
