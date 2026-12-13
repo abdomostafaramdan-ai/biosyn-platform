@@ -97,3 +97,9 @@
 .bx-vrow > b { font: 600 14px/22px var(--font-sans); }
 .bx-kv-w { display: grid; }
 
+
+/* .bx-banner is styled in content.css, which this page does not load, so both banners on
+   teach.html rendered unstyled and ran the bold lead-in straight into the sentence after it
+   ("مستقلةتُعلن"). Same rules as content.css, so the banner looks the same everywhere. */
+.bx-banner { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-md); border: 1px solid var(--warning); background: var(--surface-raised); text-align: start; font: 400 14px/24px var(--font-sans); }
+.bx-banner b { display: block; font: 600 14px/22px var(--font-sans); }
