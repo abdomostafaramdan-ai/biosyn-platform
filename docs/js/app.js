@@ -988,17 +988,20 @@
       const refHost = (() => { try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch { return ''; } })();
       const internal = !refHost || /biosyneg\.com$|biosynegypt\.com$|github\.io$|localhost$/.test(refHost);
       const utm = (q.get('utm_source') || '').toLowerCase();
-      if (!ses || now - ses.t > 30 * 60e3 || (utm && utm !== ses.utm) || (!internal && refHost !== ses.ref)) {   // new session, or a new campaign/referral inside it
+      const cmpNow = (q.get('utm_campaign') || '').trim().slice(0, 80), cntNow = (q.get('utm_content') || '').trim().slice(0, 120);
+      if (!ses || now - ses.t > 30 * 60e3 || (utm && utm !== ses.utm) || (cmpNow && cmpNow !== ses.cmp) || (cntNow && cntNow !== ses.cnt) || (!internal && refHost !== ses.ref)) {   // new session, or a new campaign/referral inside it
         const hit = (list, v) => (list.find(([, re]) => re.test(v)) || [])[0];
         const src = utm ? (hit(AI_SRC, utm) || utm.slice(0, 40)) : internal ? 'direct' : (hit(AI_SRC, refHost) || hit(REF_SRC, refHost) || refHost);
-        ses = { id: rid(), src, ref: internal ? '' : refHost, utm };
+        // ad attribution: keep the campaign / ad name for the whole session (Meta fills utm_content with the ad name)
+        const u = (k, n) => (q.get(k) || '').trim().slice(0, n);
+        ses = { id: rid(), src, ref: internal ? '' : refHost, utm, cmp: u('utm_campaign', 80), cnt: u('utm_content', 120), med: u('utm_medium', 40), fb: q.has('fbclid') ? 1 : 0 };
       }
       ses.t = now; localStorage.setItem('biosyn.ses', JSON.stringify(ses));
       const dev = /iPad|Tablet|PlayBook|Silk|(Android(?!.*Mobi))/i.test(ua) ? 'tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'mobile' : 'desktop';
       const br = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Other';
       const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
       const path = (here() === 'index.html' ? location.pathname.replace(/[^/]*$/, '') : location.pathname.replace(/[^/]*$/, '') + here()) + (document.body.dataset.page === 'course' && q.get('c') ? '?c=' + q.get('c') : '');
-      const send = (cc) => sb.rpc('track_visit', { p: { vid, sid: ses.id, path, ref: ses.ref, src: ses.src, cc: cc || '', dev, br, os, lang: (document.documentElement.lang || 'ar').slice(0, 5), new: isNew } }).catch(() => {});
+      const send = (cc) => sb.rpc('track_visit', { p: { vid, sid: ses.id, path, ref: ses.ref, src: ses.src, cc: cc || '', dev, br, os, lang: (document.documentElement.lang || 'ar').slice(0, 5), new: isNew, cmp: ses.cmp || '', cnt: ses.cnt || '', med: ses.med || '', fb: ses.fb || 0 } }).catch(() => {});
       Promise.race([REGION, new Promise((r) => setTimeout(() => r(null), 4500))]).then((R) => send(R && R.at ? R.country : ''));
     } catch {}
   }
