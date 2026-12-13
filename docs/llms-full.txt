@@ -12,7 +12,7 @@
 - Certificates: every completed course issues a Biosyn Eg certificate of completion with an ID and QR code, verifiable at https://biosyneg.com/verify
 - Payment in Egypt: cards, mobile wallets (e.g. Vodafone Cash), Fawry, InstaPay; international payments available
 - Founded: 2020, by Abdo Mostafa (B.Sc. in Science)
-- Served: more than 20,231 students, researchers and university staff in 46 countries
+- Served: more than 20,233 students, researchers and university staff in 46 countries
 - About page: https://biosyneg.com/about
 
 - 20 ألف طالب
@@ -25,47 +25,6 @@
 - Details: https://biosyneg.com/pricing
 
 ## Course details
-
-### Introduction to Immunology
-URL: https://biosyneg.com/course-introduction-to-immunology
-Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
-Instructors: د. محمود محمد — دكتوراه العلوم الصيدلانية في الميكروبيولوجيا والمناعة، كلية الصيدلة، جامعة الأزهر
-
-تقدّم هذه الدورة مدخلًا شاملًا إلى علم المناعة، فتشرح كيف يتعرّف الجسم على الميكروبات ويدافع عن نفسه، بلغة واضحة ومنظمة تناسب من يدرس المناعة لأول مرة.
-
-تبدأ بنظرة عامة على الجهاز المناعي ومكوناته، ثم المناعة الفطرية، والمستضدات ومعقد التوافق النسيجي (MHC)، ثم المناعة الخلوية (CMI) والاستجابة المناعية الخلطية والأجسام المضادة، وتُختتم بنظام المتمّمة (Complement).
-
-الدورة مناسبة لطلاب الطب والصيدلة وطب الأسنان والعلوم والتكنولوجيا الحيوية، ولكل من يحتاج إلى أساس قوي في المناعة قبل دراسة الأمراض المناعية أو اللقاحات.
-
-Lectures:
-1. Overview of the Immune System
-2. Basics of Immunology
-3. Innate Immunity
-4. Antigens and MHC
-5. Cell-Mediated Immunity (CMI)
-6. Humoral Immune Response
-7. The Complement System
-
-### Introduction to Genetic Engineering
-URL: https://biosyneg.com/course-introduction-to-genetic-engineering
-Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
-Instructors: سلمى صبحي — باحثة في التكنولوجيا الحيوية، تطوير المستشعرات الحيوية والبيولوجيا الجزيئية
-
-الهندسة الوراثية هي الأساس الذي تقوم عليه صناعة الإنسولين واللقاحات والإنزيمات والمحاصيل المحسّنة. تشرح هذه الدورة كيف نقرأ الحمض النووي ونقطعه وننقله ونعيد كتابته، خطوة بخطوة وباللغة العربية.
-
-تبدأ الدورة بالحمض النووي بوصفه شفرة الحياة، ثم تشريح الناقل الوظيفي (Vector) ومكوناته، وإنزيمات القطع وتسلسلات التعرف، ومراحل عزل الجين ومضاعفته بتقنية PCR، ثم استخدام الإشريكية القولونية (E. coli) عائلًا للإنتاج، والانتقال من المعمل إلى التخمير والمفاعلات الحيوية. وتتناول بعد ذلك تقنيات تحرير الجينوم مثل إيقاف الجين وإدخاله والاستبدال الدقيق، وتُختتم بجلسة تطبيقية لتصميم تجربة استنساخ على الحاسوب.
-
-الدورة مناسبة لطلاب التكنولوجيا الحيوية والعلوم والصيدلة والزراعة، ولكل من يريد فهمًا عمليًا للهندسة الوراثية قبل العمل في معامل البيولوجيا الجزيئية أو الصناعات الحيوية.
-
-Lectures:
-1. DNA: The Code of Life
-2. The Anatomy of a Functional Vector
-3. Restriction Enzymes and Recognition Sequences
-4. Gene Isolation and PCR Amplification
-5. E. coli: The Biotech Workhorse
-6. Scaling Up: Fermentation and Bioreactors
-7. Genome Editing: Knockout, Insertion and Replacement
-8. In Silico Cloning Design (Practical)
 
 ### Introduction to Genetics
 URL: https://biosyneg.com/course-introduction-to-genetics
@@ -106,7 +65,7 @@ Lectures:
 4. Human Psychophysics (Part 1)
 5. Human Psychophysics (Part 2)
 6. Human Psychophysics (Part 3)
-7. Behavioural Readouts
+7. Behavioral Readouts
 8. Spiking Activity (Part 1)
 9. Spiking Activity (Part 2)
 10. Brain Signals: EEG & MEG (Part 1)
@@ -140,12 +99,53 @@ Lectures:
 8. Informed Consent & IRB
 9. Recap & Quiz
 
+### Introduction to Genetic Engineering
+URL: https://biosyneg.com/course-introduction-to-genetic-engineering
+Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
+Instructors: سلمى صبحي — باحثة في التكنولوجيا الحيوية، تطوير المستشعرات الحيوية والبيولوجيا الجزيئية
+
+الهندسة الوراثية هي الأساس الذي تقوم عليه صناعة الإنسولين واللقاحات والإنزيمات والمحاصيل المحسّنة. تشرح هذه الدورة كيف نقرأ الحمض النووي ونقطعه وننقله ونعيد كتابته، خطوة بخطوة وباللغة العربية.
+
+تبدأ الدورة بالحمض النووي بوصفه شفرة الحياة، ثم تشريح الناقل الوظيفي (Vector) ومكوناته، وإنزيمات القطع وتسلسلات التعرف، ومراحل عزل الجين ومضاعفته بتقنية PCR، ثم استخدام الإشريكية القولونية (E. coli) عائلًا للإنتاج، والانتقال من المعمل إلى التخمير والمفاعلات الحيوية. وتتناول بعد ذلك تقنيات تحرير الجينوم مثل إيقاف الجين وإدخاله والاستبدال الدقيق، وتُختتم بجلسة تطبيقية لتصميم تجربة استنساخ على الحاسوب.
+
+الدورة مناسبة لطلاب التكنولوجيا الحيوية والعلوم والصيدلة والزراعة، ولكل من يريد فهمًا عمليًا للهندسة الوراثية قبل العمل في معامل البيولوجيا الجزيئية أو الصناعات الحيوية.
+
+Lectures:
+1. DNA: The Code of Life
+2. The Anatomy of a Functional Vector
+3. Restriction Enzymes and Recognition Sequences
+4. Gene Isolation and PCR Amplification
+5. E. coli: The Biotech Workhorse
+6. Scaling Up: Fermentation and Bioreactors
+7. Genome Editing: Knockout, Insertion and Replacement
+8. In Silico Cloning Design (Practical)
+
+### Introduction to Immunology
+URL: https://biosyneg.com/course-introduction-to-immunology
+Type: Recorded (subscription) · Level: Beginner · Price: ضمن اشتراك Biosyn، يبدأ من 349 ج.م شهريًا
+Instructors: د. محمود محمد — دكتوراه العلوم الصيدلانية في الميكروبيولوجيا والمناعة، كلية الصيدلة، جامعة الأزهر
+
+تقدّم هذه الدورة مدخلًا شاملًا إلى علم المناعة، فتشرح كيف يتعرّف الجسم على الميكروبات ويدافع عن نفسه، بلغة واضحة ومنظمة تناسب من يدرس المناعة لأول مرة.
+
+تبدأ بنظرة عامة على الجهاز المناعي ومكوناته، ثم المناعة الفطرية، والمستضدات ومعقد التوافق النسيجي (MHC)، ثم المناعة الخلوية (CMI) والاستجابة المناعية الخلطية والأجسام المضادة، وتُختتم بنظام المتمّمة (Complement).
+
+الدورة مناسبة لطلاب الطب والصيدلة وطب الأسنان والعلوم والتكنولوجيا الحيوية، ولكل من يحتاج إلى أساس قوي في المناعة قبل دراسة الأمراض المناعية أو اللقاحات.
+
+Lectures:
+1. Overview of the Immune System
+2. Basics of Immunology
+3. Innate Immunity
+4. Antigens and MHC
+5. Cell-Mediated Immunity (CMI)
+6. Humoral Immune Response
+7. The Complement System
+
 ### دبلومة المعلوماتية الحيوية (Bioinformatics Diploma)
 URL: https://biosyneg.com/course-bioinformtics-diploma
 Type: Live interactive · Level: Beginner · Price: 15٬000 ج.م
 Starts: 2027-01-01
 
-ادخل عالم تحليل البيانات الجينية وابدأ مسارك في Bioinformatics. لو انت طالب أو باحث في العلوم أو الطب أو الصيدلة وبتدور على مهارة مطلوبة عالميًا وتفتح لك فرص في البحث العلمي والعمل الحر، فالدبلومة دي معمولة ليك.
+ادخل عالم تحليل البيانات الجينية وابدأ مسارك في Bioinformatics. لو إنت طالب أو باحث في العلوم أو الطب أو الصيدلة وبتدور على مهارة مطلوبة عالميًا وتفتح لك فرص في البحث العلمي والعمل الحر، فالدبلومة دي معمولة ليك.
 
 الدبلومة مسار تدريجي من 13 وحدة: بتبدأ بالأساس البيولوجي (البيولوجيا الجزيئية)، وبعدها أدوات الشغل (Linux وPython وR) والإحصاء الحيوي، وبعدها التحليل الفعلي للبيانات: الجينوم وبيانات NGS وRNA-Seq وتكامل الأوميكس والخلية المفردة والميتاجينوميكس، والمعلوماتية الحيوية البنيوية والالتحام الجزيئي، وفي الآخر الذكاء الاصطناعي وتعلم الآلة في المجال.
 
@@ -236,7 +236,7 @@ Lectures:
 4. DNA Replication
 5. What is Protein
 6. Central Dogma of Biology - Transcription
-7. Central Dogma of Biology - Post Transcriptional Modifications
+7. Central Dogma of Biology - Post-Transcriptional Modifications
 8. Central Dogma of Biology - Translation and PTMs
 9. Mutations
 10. PCR and Gel Electrophoresis (Part 1)

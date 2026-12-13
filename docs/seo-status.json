@@ -1,17 +1,7 @@
 {
- "built_at": "2026-12-12T16:45:28+00:00",
+ "built_at": "2026-12-13T06:47:30+00:00",
  "sitemap_urls": 66,
  "indexable": [
-  {
-   "slug": "introduction-to-immunology",
-   "title": "Introduction to Immunology",
-   "url": "https://biosyneg.com/course-introduction-to-immunology.html"
-  },
-  {
-   "slug": "introduction-to-genetic-engineering",
-   "title": "Introduction to Genetic Engineering",
-   "url": "https://biosyneg.com/course-introduction-to-genetic-engineering.html"
-  },
   {
    "slug": "introduction-to-genetics",
    "title": "Introduction to Genetics",
@@ -26,6 +16,16 @@
    "slug": "some-concepts-in-clinical-research",
    "title": "Some Concepts in Clinical Research",
    "url": "https://biosyneg.com/course-some-concepts-in-clinical-research.html"
+  },
+  {
+   "slug": "introduction-to-genetic-engineering",
+   "title": "Introduction to Genetic Engineering",
+   "url": "https://biosyneg.com/course-introduction-to-genetic-engineering.html"
+  },
+  {
+   "slug": "introduction-to-immunology",
+   "title": "Introduction to Immunology",
+   "url": "https://biosyneg.com/course-introduction-to-immunology.html"
   },
   {
    "slug": "bioinformtics-diploma",
@@ -138,12 +138,12 @@
  ],
  "teachers": [
   {
-   "name": "د. أحمد سيد",
-   "url": "https://biosyneg.com/teacher-ahmed-said.html"
-  },
-  {
    "name": "د. شريف عرفة",
    "url": "https://biosyneg.com/teacher-sherif-arafa.html"
+  },
+  {
+   "name": "د. أحمد سيد",
+   "url": "https://biosyneg.com/teacher-ahmed-said.html"
   },
   {
    "name": "د. شيماء محمد",
@@ -154,16 +154,16 @@
    "url": "https://biosyneg.com/teacher-mohamed-emam.html"
   },
   {
-   "name": "د. إسراء المليجي",
-   "url": "https://biosyneg.com/teacher-esraa-elmeligy.html"
-  },
-  {
    "name": "د. محمود محمد",
    "url": "https://biosyneg.com/teacher-mahmoud-mohamed.html"
   },
   {
    "name": "سلمى صبحي",
    "url": "https://biosyneg.com/teacher-salma-sobhy.html"
+  },
+  {
+   "name": "د. إسراء المليجي",
+   "url": "https://biosyneg.com/teacher-esraa-elmeligy.html"
   },
   {
    "name": "م. ندى صلاح",
@@ -179,5 +179,5 @@
   }
  ],
  "ai_training": true,
- "changed": 2
+ "changed": 66
 }
