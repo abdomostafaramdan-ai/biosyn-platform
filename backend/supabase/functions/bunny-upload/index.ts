@@ -8,6 +8,8 @@ import { STREAM, accountKey, defaultLib, ensureReferrers, libKey, listLibraries,
 //   { action: 'create', lesson_id }                    -> instructor: TUS slot for a lesson of their draft proposal
 //   { action: 'create_signup_demo', name? }            -> anyone (no account yet): TUS slot for the 3-minute teaching
 //                                                         demo on the instructor sign-up form; capped per IP and per day
+//   { action: 'invite_info' | 'create_invite_demo' | 'confirm_invite_demo', token, ref? }
+//                                                      -> the same demo from an emailed link (earlier applicants)
 //   { action: 'create_admin', title }                  -> admin: TUS slot for a lecture
 //   { action: 'import', lesson_id } / 'import_all'     -> Bunny downloads a lesson's Drive/Dropbox link
 //   { action: 'preview', lesson_id | video_id, library_id? } -> staff: player URL
@@ -74,6 +76,32 @@ Deno.serve(withCors(async (req) => {
       const lib = defaultLib(), who = String(body.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Applicant';
       const guid = await createVideo(lib, `Instructor demo — ${who}`);
       await sb.from('signup_demos').insert({ video_id: guid, library_id: lib, ip });
+      return json(await tusAuth(lib, guid));
+    } catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
+  }
+
+  // Same video, for people who applied before the field existed: the email link carries a private token
+  // (demo_video_invites). invite_info -> who it is for; create_invite_demo -> TUS slot; confirm_invite_demo ->
+  // attaches the uploaded video to their original request (demo_invite_attach).
+  if (body.action === 'invite_info' || body.action === 'create_invite_demo' || body.action === 'confirm_invite_demo') {
+    const tok = String(body.token ?? '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tok)) return json({ error: 'invalid link' }, 404);
+    const { data: inv } = await sb.from('demo_video_invites').select('token,name,uploaded_at,pending_ref').eq('token', tok).maybeSingle();
+    if (!inv) return json({ error: 'invalid link' }, 404);
+    if (body.action === 'invite_info') return json({ name: (inv as any).name ?? '', uploaded: !!(inv as any).uploaded_at });
+    if (body.action === 'confirm_invite_demo') {
+      const { data: ok } = await sb.rpc('demo_invite_attach', { p_token: tok, p_ref: String(body.ref ?? '') });
+      return ok ? json({ ok: true }) : json({ error: 'not attached' }, 409);
+    }
+    if (!uploadsReady()) return json({ error: 'uploads not configured' }, 503);
+    const ip = (req.headers.get('x-forwarded-for') ?? 'na').split(',')[0].trim();
+    const hit = async (k: string, n: number) => (await sb.rpc('chat_hit', { p_key: k, p_limit: n })).data !== false;
+    if (!(await hit('demo-inv:' + tok, 8)) || !(await hit('demo-all', 300))) return json({ error: 'too many uploads, try again tomorrow' }, 429);
+    try {
+      const lib = defaultLib(), who = String((inv as any).name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Instructor';
+      const guid = await createVideo(lib, `Instructor demo — ${who}`);
+      await sb.from('signup_demos').insert({ video_id: guid, library_id: lib, ip });
+      await sb.from('demo_video_invites').update({ pending_ref: `${lib}/${guid}` }).eq('token', tok);
       return json(await tusAuth(lib, guid));
     } catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
   }
