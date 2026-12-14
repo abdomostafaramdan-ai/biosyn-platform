@@ -788,7 +788,25 @@
     if (!form) return;
     const btn = $('button.bs-btn-primary', form); if (!btn) return;
     const msg = document.createElement('div'); msg.className = 'bx-formmsg'; msg.setAttribute('aria-live', 'polite'); btn.parentElement.after(msg);
+    // instructor applications need an account (so replies reach the applicant on the platform, and the request is tied to them)
+    const needAcct = /^instructor/.test(type), sec = form.closest('section[id]');
+    const back = encodeURIComponent('teach.html' + (sec ? '#' + sec.id : ''));
+    const acctGate = () => {
+      if (!needAcct) return true;
+      if (sb.user) {
+        const em = $('#' + ids.email, form);
+        if (em && sb.user.email) { em.value = sb.user.email; em.readOnly = true; }
+        const nm = $('#' + ids.name, form), full = sb.user.user_metadata && (sb.user.user_metadata.full_name || sb.user.user_metadata.name);
+        if (nm && !nm.value && full) nm.value = full;
+        return true;
+      }
+      msg.className = 'bx-formmsg err';
+      msg.innerHTML = 'التقديم كمحاضر يحتاج حسابًا على المنصة حتى نتواصل معك ونتابع طلبك من حسابك. <a class="bx-link" href="login.html?mode=signup&next=' + back + '">أنشئ حسابًا مجانيًا</a> أو <a class="bx-link" href="login.html?next=' + back + '">سجّل الدخول</a> ثم أكمل النموذج.';
+      return false;
+    };
+    if (needAcct) Promise.resolve(sb.auth && sb.auth.ready).catch(() => {}).then(() => { if (sb.user) acctGate(); });
     btn.addEventListener('click', async () => {
+      if (needAcct) { try { await (sb.auth && sb.auth.ready); } catch {} if (!acctGate()) return; }
       const f = {};
       $$('input,select,textarea', form).forEach((el) => {
         if (el.type === 'checkbox' || el.type === 'file') return;
