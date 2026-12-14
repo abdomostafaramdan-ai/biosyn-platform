@@ -797,7 +797,7 @@ def main():
     topics = []
     for f in facs:
         own = [c for c in ok_courses if c.get('faculty') == f['id'] or any(r.get('faculty') == f['id'] and r.get('fit') != 'related' for r in c.get('course_faculties') or [])]
-        alls = [c for c in ok_courses if c.get('faculty') == 'all']
+        alls = [c for c in ok_courses if c.get('faculty') == 'all' and c not in own]  # a course can be 'all' and also tagged to this faculty: list it once
         if own and len(own) + len(alls) >= 3: topics.append((f, own + alls))
     TOPICS_OK.update(f['id'] for f, _ in topics)
     teachers = []
