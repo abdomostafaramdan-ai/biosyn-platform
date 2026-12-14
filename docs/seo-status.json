@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-14T10:16:09+00:00",
+ "built_at": "2026-12-14T14:59:33+00:00",
  "sitemap_urls": 66,
  "indexable": [
   {
@@ -93,47 +93,47 @@
   {
    "id": "science",
    "name": "كلية العلوم",
-   "courses": 18
+   "courses": 14
   },
   {
    "id": "biotech",
    "name": "كلية بايوتكنولوجي",
-   "courses": 15
+   "courses": 12
   },
   {
    "id": "pharmacy",
    "name": "كلية الصيدلة",
-   "courses": 14
+   "courses": 11
   },
   {
    "id": "agriculture",
    "name": "كلية الزراعة",
-   "courses": 6
+   "courses": 5
   },
   {
    "id": "medicine",
    "name": "كلية الطب",
-   "courses": 14
+   "courses": 12
   },
   {
    "id": "veterinary",
    "name": "كلية الطب البيطري",
-   "courses": 10
+   "courses": 8
   },
   {
    "id": "dentistry",
    "name": "كلية طب الأسنان",
-   "courses": 8
+   "courses": 7
   },
   {
    "id": "health_tech",
    "name": "كلية تكنولوجيا العلوم الصحية التطبيقية",
-   "courses": 9
+   "courses": 7
   },
   {
    "id": "nursing",
    "name": "كلية التمريض",
-   "courses": 9
+   "courses": 8
   }
  ],
  "teachers": [
@@ -179,5 +179,5 @@
   }
  ],
  "ai_training": true,
- "changed": 2
+ "changed": 11
 }

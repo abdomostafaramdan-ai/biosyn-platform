@@ -1,2 +1,11 @@
 https://biosyneg.com/
 https://biosyneg.com/about
+https://biosyneg.com/topic-agriculture
+https://biosyneg.com/topic-biotech
+https://biosyneg.com/topic-dentistry
+https://biosyneg.com/topic-health_tech
+https://biosyneg.com/topic-medicine
+https://biosyneg.com/topic-nursing
+https://biosyneg.com/topic-pharmacy
+https://biosyneg.com/topic-science
+https://biosyneg.com/topic-veterinary
