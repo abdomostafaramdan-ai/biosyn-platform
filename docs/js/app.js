@@ -632,7 +632,7 @@
 
   async function loadCatalog(kind) {
     const [courses, insts, feat] = await Promise.all([
-      sb.get('courses', { select: '*,lectures(id),course_faculties(faculty,specialty,fit)', kind: 'eq.' + kind, status: 'eq.published', order: 'created_at.desc' }),
+      sb.get('courses', { select: '*,lectures(id,is_preview),course_faculties(faculty,specialty,fit)', kind: 'eq.' + kind, status: 'eq.published', order: 'created_at.desc' }),
       sb.get('public_instructors', { select: '*' }).catch(() => []),
       sb.get('featured_instructors', { select: 'id,name' }).catch(() => []),
     ]);
@@ -647,7 +647,7 @@
     grid.innerHTML = '<div class="bx-loading" style="grid-column:1/-1">جارٍ تحميل الدورات…</div>';
     let all = [];
     try { all = await loadCatalog('recorded'); } catch (e) { grid.innerHTML = `<div class="bx-empty-big" style="grid-column:1/-1"><b>تعذّر تحميل الدورات</b>${esc(arErr(e))}</div>`; return; }
-    const q = $('#q'), sel = $('#inst'), sort = $('.bx-catalog-live select, .bx-sortsel');
+    const q = $('#q'), sel = $('#inst'), sort = $('#sort, .bx-catalog-live select, .bx-sortsel');
     const chips = $('.bx-chips'), facSel = $('#fac'), specSel = $('#spec');
     const FAC = window.FACULTIES || [];
     const u0 = new URL(location.href);
@@ -681,12 +681,16 @@
     if (specSel) specSel.addEventListener('change', () => { spec = specSel.value; syncFac(); draw(); });
     if (sel) sel.innerHTML = '<option value="">كل المحاضرين</option>' + [...new Set(all.map((c) => c.inst).filter(Boolean))].map((n) => `<option>${esc(n)}</option>`).join('');
     const lv = $$('.bx-side-group:first-child input[type=checkbox]');
-    lv.forEach((c) => (c.checked = false));
+    const av = $$('.bx-side-group[data-filter="avail"] input[type=checkbox]'), lc = $$('.bx-side-group[data-filter="lects"] input[type=checkbox]');
+    [...lv, ...av, ...lc].forEach((c) => (c.checked = false));
+    const NEW_MS = 60 * 864e5, isNew = (c) => c.created_at && Date.now() - new Date(c.created_at).getTime() < NEW_MS;
+    const hasFree = (c) => (c.lectures || []).some((l) => l.is_preview);
     const url = new URL(location.href); if (q && url.searchParams.get('q')) q.value = url.searchParams.get('q');
     function draw() {
       const t = (q ? q.value : '').trim().toLowerCase();
       const levels = lv.map((c, i) => (c.checked ? ['beginner', 'intermediate', 'advanced'][i] : null)).filter(Boolean);
-      let list = all.filter((c) => (!t || (c.title + ' ' + c.inst).toLowerCase().includes(t)) && (!fac || c.facs.has(fac) || c.fac === 'all') && (!spec || c.specs.has(spec) || c.specialty === ALL_SPECS) && (!levels.length || (LEVEL_SPAN[c.level] || [c.level]).some((l) => levels.includes(l))) && (!sel || !sel.value || c.inst === sel.value));
+      const avOn = av.filter((c) => c.checked).map((c) => c.value), ranges = lc.filter((c) => c.checked).map((c) => c.value.split('-').map(Number));
+      let list = all.filter((c) => (!avOn.includes('new') || isNew(c)) && (!avOn.includes('free') || hasFree(c)) && (!ranges.length || ranges.some(([a, b]) => c.n >= a && c.n <= b)) && (!t || (c.title + ' ' + c.inst).toLowerCase().includes(t)) && (!fac || c.facs.has(fac) || c.fac === 'all') && (!spec || c.specs.has(spec) || c.specialty === ALL_SPECS) && (!levels.length || (LEVEL_SPAN[c.level] || [c.level]).some((l) => levels.includes(l))) && (!sel || !sel.value || c.inst === sel.value));
       const s = sort ? sort.selectedIndex : 0;
       if (s === 3) list.sort((a, b) => a.title.localeCompare(b.title)); else if (s === 2) list.reverse();
       // a faculty is chosen: show its own courses (core, or after a prerequisite); courses from neighbouring
@@ -704,9 +708,9 @@
         + (near.length ? `<div class="bx-near-head" style="grid-column:1/-1;margin-top:var(--space-6,24px);padding-top:var(--space-5,20px);border-top:1px solid var(--line,rgba(255,255,255,.12))"><h3 style="margin:0 0 4px;font-size:20px">دورات من تخصصات قريبة</h3><p style="margin:0;opacity:.75;font-size:14px">مش أساسية لـ${esc(facName)}، لكنها مفيدة لو حابب توسّع معرفتك.</p></div>` + near.map((c) => courseCard(c, c.inst, c.n)).join('') : '');
       const cnt0 = $('.bx-count'); if (cnt0) cnt0.textContent = fac ? `${list.length} دورة لـ${facName}` + (near.length ? ` + ${near.length} من تخصصات قريبة` : '') : `${list.length} دورة`;
     }
-    [q, sel, sort, ...lv].forEach((el) => el && el.addEventListener('input', draw));
+    [q, sel, sort, ...lv, ...av, ...lc].forEach((el) => el && el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', draw));
     const go = $('.bx-pagehead .bs-btn-primary'); if (go) go.addEventListener('click', draw);
-    const clear = $$('.bx-side .bs-btn-ghost')[0]; if (clear) clear.addEventListener('click', () => { lv.forEach((c) => (c.checked = false)); fac = ''; spec = ''; syncFac(); if (sel) sel.value = ''; if (q) q.value = ''; draw(); });
+    const clear = $$('.bx-side .bs-btn-ghost')[0]; if (clear) clear.addEventListener('click', () => { [...lv, ...av, ...lc].forEach((c) => (c.checked = false)); if (sort) sort.selectedIndex = 0; fac = ''; spec = ''; syncFac(); if (sel) sel.value = ''; if (q) q.value = ''; draw(); });
     syncFac();
     draw();
   }

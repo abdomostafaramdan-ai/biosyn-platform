@@ -932,6 +932,8 @@ window.I18N_EN = {
 "الإنتاج الحيواني": "Animal Production",
 "علوم وتكنولوجيا الأغذية": "Food Science & Technology",
 "الهندسة الزراعية": "Agricultural Engineering",
+"التكنولوجيا الحيوية الزراعية": "Agricultural Biotechnology",
+"فيها محاضرة مجانية": "Has a free lecture",
 "التشريح": "Anatomy",
 "علم وظائف الأعضاء": "Physiology",
 "الباثولوجي": "Pathology",
