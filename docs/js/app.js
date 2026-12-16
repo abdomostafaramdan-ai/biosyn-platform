@@ -80,6 +80,7 @@
 
 
   // ---------- tracking (Meta Pixel / GA4). Inactive until the IDs are set in config.js ----------
+  try { const fc = new URLSearchParams(location.search).get('fbclid'); if (fc && /^[A-Za-z0-9_-]{10,250}$/.test(fc)) localStorage.setItem('bx_fbc', 'fb.1.' + Date.now() + '.' + fc); } catch (e) {}
   // public, non-secret settings (gateways enabled, manual payment numbers, tracking IDs) from the database
   window.SITE_SETTINGS = (async () => { try { return (await sb.rpc('public_settings')) || {}; } catch { return {}; } })();
   const T0 = (window.BIOSYN && BIOSYN.TRACKING) || {};
@@ -482,6 +483,7 @@
             }
             const r = await sb.rpc('create_manual_payment_v3', { p_method: gwv.slice(7), p_ref: ref.trim(), p_proof: proof, p_plan_code: target.plan_code || null, p_course: target.course_id || null, p_coupon: coupon || null, p_request: target.consultation || null, p_currency: pp ? ppAmt.cur : 'EGP', p_amount_local: pp ? ppAmt.amt : null });
             track('begin_checkout', { value: finalPrice, item: target.title, id: target.plan_code || target.course_id });
+            await saveAttr(r && r.id);
             msg.className = 'bx-formmsg ok';
             msg.textContent = r.status === 'paid' ? 'تم التفعيل!' : target.consultation ? 'استلمنا طلبك. سنراجع التحويل ونتواصل معك لتحديد موعد الاستشارة.' : 'استلمنا طلبك. سنراجع التحويل ونفعّل اشتراكك، وسيصلك بريد بالتأكيد.';
             setTimeout(() => (location.href = 'account.html#payments'), 2500);
@@ -504,6 +506,7 @@
           if (coupon) body.coupon = coupon;
           track('begin_checkout', { value: target.price, item: target.title, id: target.plan_code || target.course_id });
           const r = await sb.fn('create-checkout', body);
+          await saveAttr(r.payment_id);
           location.href = r.url;
         } catch (e) {
           btn.disabled = false; msg.className = 'bx-formmsg err';
@@ -511,6 +514,15 @@
         }
       };
     });
+  }
+  // Meta match keys for the server-side Purchase: the browser's _fbp / _fbc cookies, saved with the payment
+  // (IP and user agent are read from the request by the database). Never blocks the checkout for more than 1.5 s.
+  function saveAttr(id) {
+    if (!id || !window.sb || !sb.user) return Promise.resolve();
+    const ck = (n) => { const m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; };
+    let fbc = ck('_fbc'); try { fbc = fbc || localStorage.getItem('bx_fbc'); } catch (e) {}
+    const call = sb.rpc('save_payment_attribution', { p_payment: id, p_fbp: ck('_fbp'), p_fbc: fbc, p_url: location.origin + location.pathname }).catch(() => {});
+    return Promise.race([call, new Promise((res) => setTimeout(res, 1500))]);
   }
   window.checkout = checkout;
 

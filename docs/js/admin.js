@@ -485,6 +485,7 @@
             go.disabled = true;
             try {
               const r = await sb.rpc('admin_set_payment_status', { p_payments: change.map((p) => p.id), p_status: to, p_note: $('#bs-note', m).value.trim() });
+              if (to === 'paid' && r.changed) sb.fn('meta-capi', { payment_ids: change.map((p) => p.id) }).catch(() => {});
               const sk = (r.skipped || []).filter((x) => x.why !== 'same');
               close(); SEL.clear();
               ui.toast(`اتغيرت حالة ${r.changed} ${r.changed === 1 ? 'عملية' : 'عمليات'}.` + (sk.length ? ` ${sk.length} ما اتغيرتش: ${sk.some((x) => x.why === 'month_closed') ? 'شهرها اتقفل وأرباح المحاضرين اتحسبت' : 'اتستخدمت في مكافأة إحالة'}.` : ''), sk.length ? 'err' : undefined);
@@ -525,7 +526,7 @@
         $$('[data-ma],[data-mr]', main).forEach((b) => (b.onclick = async () => {
           const ok = !!b.dataset.ma, id = b.dataset.ma || b.dataset.mr;
           if (!confirm(ok ? 'تأكيد وصول التحويل وتفعيل الاشتراك/التسجيل؟' : 'رفض هذا التحويل؟')) return;
-          try { await sb.rpc('admin_review_manual', { p_payment: id, p_approve: ok }); ui.toast(ok ? 'تم التأكيد والتفعيل.' : 'تم الرفض.'); D.reload(); } catch (e) { ui.toast(arErr(e), 'err'); }
+          try { await sb.rpc('admin_review_manual', { p_payment: id, p_approve: ok }); if (ok) sb.fn('meta-capi', { payment_ids: [id] }).catch(() => {}); ui.toast(ok ? 'تم التأكيد والتفعيل.' : 'تم الرفض.'); D.reload(); } catch (e) { ui.toast(arErr(e), 'err'); }
         }));
         $$('[data-pdel]', main).forEach((b) => (b.onclick = () => deletePayment(payById[b.dataset.pdel])));
         const syncBar = () => { const bar = $('.bx-bulkbar', main); if (!bar) return; bar.hidden = !SEL.size; $('b', bar).textContent = `${SEL.size} ${SEL.size === 1 ? 'عملية محددة' : 'عمليات محددة'}`; const all = $('#psall', main), vis = $$('[data-psel]', main); if (all) all.checked = vis.length && vis.every((c) => c.checked); };
