@@ -1,6 +1,7 @@
 import { admin, markProcessed, recordEvent, settle } from './_shared/db.ts';
 import { cors, json, verifyFawaterk } from './_shared/lib.ts';
 import { loadSecrets, sec } from './_shared/secrets.ts';
+import { fawaterkOn, fawaterkSigningKey, fawaterkV3, fawaterkV3Call, isIntentKey } from './_shared/fawaterk.ts';
 
 // Fawaterk payments are never trusted from the request body. A webhook, the customer's return to the site
 // ({ verify: payment_id }) or the 5-minute sweep ({ sweep: true }) only says "go check"; the invoice is then
@@ -17,20 +18,47 @@ async function confirm(sb: Sb, paymentId: string) {
   // and that invoice is the one the customer then paid. Fawaterk's own answer decides.
   if (!['pending', 'failed'].includes(p.status) || !p.gateway_ref) return { ok: false, reason: 'not open', status: p.status };
 
-  const base = sec('FAWATERK_BASE_URL') || 'https://app.fawaterk.com';
-  const r = await fetch(`${base}/api/v2/getInvoiceData/${encodeURIComponent(p.gateway_ref)}`, {
-    headers: { Authorization: `Bearer ${sec('FAWATERK_API_KEY')}`, 'Content-Type': 'application/json' },
-  });
-  const d = await r.json().catch(() => null);
-  const inv = d && d.status === 'success' ? d.data : null;
-  if (!inv) return { ok: false, reason: 'fawaterk lookup failed', status: 'pending' };
-  if (!(Number(inv.paid) === 1 || String(inv.paid).toLowerCase() === 'true')) return { ok: true, reason: 'not paid yet', status: 'pending' };
-
   const local = p.currency && p.currency !== 'EGP';
   const expected = local ? Number(p.amount_local) + Number(p.fee_local) : Number(p.amount_egp) + Number(p.fee_egp);
+  const isPaid = (v: unknown) => Number(v) === 1 || String(v).toLowerCase() === 'true';
+  let paidTotal: number, ref: string;
+
+  if (isIntentKey(p.gateway_ref)) {
+    // API v3 transaction (intent_key)
+    if (!fawaterkV3()) return { ok: false, reason: 'fawaterk v3 credentials missing', status: 'pending' };
+    const t = await fawaterkV3Call('/api/v3/getTransactionData', { intent_key: p.gateway_ref }).catch((e) => { console.error(String(e)); return null; });
+    if (!t) return { ok: false, reason: 'fawaterk lookup failed', status: 'pending' };
+    if (!isPaid(t.paid)) return { ok: true, reason: 'not paid yet', status: 'pending' };
+    const pl = typeof t.pay_load === 'string' ? (() => { try { return JSON.parse(t.pay_load); } catch { return null; } })() : t.pay_load;
+    if (pl && pl.payment_id && pl.payment_id !== p.id) console.warn('fawaterk v3 pay_load names another payment', pl.payment_id, p.id);
+    // v3 reports `total` converted to EGP; the amount in the charged currency is financial_breakdown.original_amount
+    const fb = t.financial_breakdown || null;
+    if (!local) paidTotal = Number(t.total);
+    else if (fb && fb.original_amount != null && String(fb.original_currency || '').toUpperCase().replace(/^SR$/, 'SAR') === String(p.currency).toUpperCase()) paidTotal = Number(fb.original_amount);
+    else {
+      // breakdown not written yet: compare in EGP against our own EGP price, allowing 3% for Fawaterk's exchange rate
+      const egpExpected = Number(p.amount_egp) + Number(p.fee_egp);
+      if (Number(t.total) + 0.01 < egpExpected * 0.97) return { ok: false, reason: `amount too low (EGP): ${t.total} < ${egpExpected}`, status: 'pending' };
+      paidTotal = expected;
+    }
+    ref = String(p.gateway_ref);   // keep the intent_key: it is what getTransactionData and the webhooks use
+  } else {
+    // API v2 invoice (numeric id) — only for invoices opened before the switch; v2 is retired on 1 Jan 2027
+    const base = sec('FAWATERK_BASE_URL') || 'https://app.fawaterk.com';
+    const r = await fetch(`${base}/api/v2/getInvoiceData/${encodeURIComponent(p.gateway_ref)}`, {
+      headers: { Authorization: `Bearer ${sec('FAWATERK_API_KEY')}`, 'Content-Type': 'application/json' },
+    }).catch(() => null);
+    const d = r ? await r.json().catch(() => null) : null;
+    const inv = d && d.status === 'success' ? d.data : null;
+    if (!inv) return { ok: false, reason: 'fawaterk lookup failed', status: 'pending' };
+    if (!isPaid(inv.paid)) return { ok: true, reason: 'not paid yet', status: 'pending' };
+    paidTotal = Number(inv.total);
+    ref = String(inv.id ?? inv.invoice_id ?? p.gateway_ref);
+  }
+
   // Fawaterk may add its own commission on top when the vendor passes fees to the customer: never accept less
-  if (Number(inv.total) + 0.01 < expected) return { ok: false, reason: `amount too low: ${inv.total} < ${expected}`, status: 'pending' };
-  const s = await settle(sb, p.id, null, String(inv.id ?? inv.invoice_id ?? p.gateway_ref), 2, 'fawaterk');
+  if (paidTotal + 0.01 < expected) return { ok: false, reason: `amount too low: ${paidTotal} < ${expected}`, status: 'pending' };
+  const s = await settle(sb, p.id, null, ref, 2, 'fawaterk');
   return { ...s, status: s.ok ? 'paid' : 'pending' };
 }
 
@@ -43,9 +71,11 @@ Deno.serve(async (req) => {
     try { const f = new URLSearchParams(raw); if ([...f.keys()].length) body = Object.fromEntries(f.entries()); } catch { body = null; }
   }
   if (body && !body.invoice_id) { const alt = body.invoiceId ?? body.data?.invoice_id ?? body.data?.invoiceId; if (alt) body.invoice_id = alt; }
+  // v3 webhooks: transaction_key = our intent_key (gateway_ref), transaction_id = Fawaterk's numeric id, status = paid|pending
+  const v3key = body && (body.transaction_key ?? body.transactionKey ?? body.data?.transaction_key);
   const sb = admin();
   await loadSecrets(sb);
-  if (!sec('FAWATERK_API_KEY')) return json({ error: 'fawaterk not configured' }, 503);
+  if (!fawaterkOn()) return json({ error: 'fawaterk not configured' }, 503);
 
   // customer came back from the payment page
   if (body && typeof body.verify === 'string') {
@@ -65,17 +95,20 @@ Deno.serve(async (req) => {
   }
 
   // Fawaterk webhook
-  if (!body || !body.invoice_id) { console.error('fawaterk webhook without invoice_id', raw.slice(0, 300)); return new Response('bad request', { status: 400 }); }
-  const vendor = sec('FAWATERK_VENDOR_KEY');
+  const ref = v3key ? String(v3key) : body && body.invoice_id ? String(body.invoice_id) : '';
+  if (!ref && body && body.referenceId) return new Response('ignored', { status: 200 });   // cancel/expiry of an async reference: nothing to settle
+  if (!ref) { console.error('fawaterk webhook without transaction_key / invoice_id', raw.slice(0, 300)); return new Response('bad request', { status: 400 }); }
+  const vendor = fawaterkSigningKey();
   const signed = vendor ? await verifyFawaterk(body, vendor) : false;
-  if (!signed) console.warn('fawaterk webhook without a valid signature; confirming via API', body.invoice_id);
+  // the signature is informative only: nothing is settled from the body, confirm() asks Fawaterk's API
+  if (!signed) console.warn('fawaterk webhook without a valid signature; confirming via API', ref);
 
-  const eventId = `${body.invoice_id}:${body.invoice_status ?? ''}`;
+  const eventId = `${ref}:${body.status ?? body.invoice_status ?? ''}`;
   if (!(await recordEvent(sb, 'fawaterk', eventId, body))) return new Response('duplicate', { status: 200 });
 
   // only invoices we created, matched by our gateway_ref. Fawaterk reuses an open invoice when the same customer
   // retries the same amount (its pay_load then still names the first attempt), so take the newest pending match.
-  const { data: rows } = await sb.from('payments').select('id,status').eq('gateway', 'fawaterk').eq('gateway_ref', String(body.invoice_id))
+  const { data: rows } = await sb.from('payments').select('id,status').eq('gateway', 'fawaterk').eq('gateway_ref', ref)
     .order('created_at', { ascending: false }).limit(5);
   const p = (rows ?? []).find((x: any) => x.status === 'pending') ?? (rows ?? []).find((x: any) => x.status === 'failed') ?? (rows ?? [])[0];
   if (!p) { await markProcessed(sb, 'fawaterk', eventId); return new Response('ignored'); }

@@ -74,9 +74,15 @@ export async function verifyPaymob(obj: Record<string, any>, hmac: string | null
 }
 
 // ---- Fawaterk ----
+// v3 (TR): HMAC-SHA256("TransactionId=..&TransactionKey=..&PaymentMethod=..", vendor key) in transactionHashKey (paid) or hashKey (failed)
+// v2 / legacy invoice: same with InvoiceId / InvoiceKey in hashKey
 export async function verifyFawaterk(body: Record<string, any>, secret: string) {
-  const data = `InvoiceId=${body.invoice_id}&InvoiceKey=${body.invoice_key}&PaymentMethod=${body.payment_method}`;
-  return !!body.hashKey && safeEqual((await hmacHex('SHA-256', secret, data)).toLowerCase(), String(body.hashKey).toLowerCase());
+  const sig = String(body.transactionHashKey || body.hashKey || '').toLowerCase();
+  if (!sig) return false;
+  const data = body.transaction_key != null && body.transaction_id != null
+    ? `TransactionId=${body.transaction_id}&TransactionKey=${body.transaction_key}&PaymentMethod=${body.payment_method}`
+    : `InvoiceId=${body.invoice_id}&InvoiceKey=${body.invoice_key}&PaymentMethod=${body.payment_method}`;
+  return safeEqual((await hmacHex('SHA-256', secret, data)).toLowerCase(), sig);
 }
 
 // ---- Bunny Stream signed embed URL (token auth: SHA256(key + videoId + expires)) ----

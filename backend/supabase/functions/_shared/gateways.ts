@@ -1,6 +1,7 @@
 import type { Gateway } from './lib.ts';
 import { sec } from './secrets.ts';
 import { fawaterkCode } from './geo.ts';
+import { fawaterkOn, fawaterkV3, fawaterkV3Call } from './fawaterk.ts';
 
 const env = (k: string) => sec(k);
 const need = (k: string) => {
@@ -17,7 +18,7 @@ export function enabledGateways(): Gateway[] {
   const out: Gateway[] = [];
   if (env('STRIPE_SECRET_KEY')) out.push('stripe');
   if (env('PAYMOB_SECRET_KEY')) out.push('paymob');
-  if (env('FAWATERK_API_KEY')) out.push('fawaterk');
+  if (fawaterkOn()) out.push('fawaterk');
   return out;
 }
 
@@ -91,12 +92,29 @@ export async function createCheckout(gw: Gateway, i: CheckoutInput): Promise<Che
   // fawaterk: hosted invoice page (customer picks card / wallet / Fawry there)
   const base = env('FAWATERK_BASE_URL') || 'https://app.fawaterk.com';
   const n = splitName(i.customer.name);
+  const fcur = fawaterkCode(cur) || (() => { throw new Error('fawaterk: currency not supported ' + cur); })();
+  if (fawaterkV3()) {
+    // API v3 hosted checkout: no payment_method_id → the customer picks card / wallet / Fawry on Fawaterk's page.
+    // The intent_key (UUID) is our gateway_ref; webhooks carry it back as transaction_key.
+    const d = await fawaterkV3Call('/api/v3/createTransaction', {
+      cartTotal: Number(i.total.toFixed(2)),
+      currency: fcur,
+      customer: { first_name: n.first, last_name: n.last, email: i.customer.email, phone: i.customer.phone || '01000000000' },
+      cartItems: [{ name: i.title.slice(0, 190), price: Number(i.total.toFixed(2)), quantity: 1 }],
+      pay_load: { payment_id: i.paymentId },
+      redirectionUrls: { successUrl: i.successUrl, failUrl: i.cancelUrl, pendingUrl: i.successUrl, backUrl: i.cancelUrl, webhookUrl: `${i.webhookBase}/webhook-fawaterk` },
+      tr_number: i.paymentId.slice(0, 8),
+      lang: 'ar',
+    });
+    if (!d?.url || !d?.intent_key) throw new Error('fawaterk v3: no checkout url');
+    return { url: d.url, gatewayRef: String(d.intent_key) };
+  }
   const r = await fetch(`${base}/api/v2/createInvoiceLink`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${need('FAWATERK_API_KEY')}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       cartTotal: i.total.toFixed(2),
-      currency: fawaterkCode(cur) || (() => { throw new Error('fawaterk: currency not supported ' + cur); })(),
+      currency: fcur,
       customer: { first_name: n.first, last_name: n.last, email: i.customer.email, phone: i.customer.phone || '01000000000' },
       redirectionUrls: { successUrl: i.successUrl, failUrl: i.cancelUrl, pendingUrl: i.successUrl },
       cartItems: [{ name: i.title, price: i.total.toFixed(2), quantity: '1' }],

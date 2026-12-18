@@ -33,6 +33,14 @@ const fb = { invoice_id: 77, invoice_key: 'abc', payment_method: 'Visa/Mastercar
 fb.hashKey = crypto.createHmac('sha256', 'fk').update('InvoiceId=77&InvoiceKey=abc&PaymentMethod=Visa/Mastercard').digest('hex');
 assert.equal(await L.verifyFawaterk(fb, 'fk'), true);
 assert.equal(await L.verifyFawaterk({ ...fb, invoice_id: 78 }, 'fk'), false);
+// Fawaterk API v3 (TR) paid webhook: transactionHashKey over TransactionId/TransactionKey/PaymentMethod
+const k3 = '6f9619ff-8b86-d011-b42d-00cf4fc964ff';
+const f3 = { transaction_id: 501, transaction_key: k3, payment_method: 'Card', status: 'paid', pay_load: '{"payment_id":"x"}' };
+f3.transactionHashKey = crypto.createHmac('sha256', 'fk').update(`TransactionId=501&TransactionKey=${k3}&PaymentMethod=Card`).digest('hex');
+assert.equal(await L.verifyFawaterk(f3, 'fk'), true, 'v3 paid signature');
+assert.equal(await L.verifyFawaterk({ ...f3, transaction_id: 502 }, 'fk'), false, 'v3 tampered id');
+assert.equal(await L.verifyFawaterk({ ...f3, transactionHashKey: undefined, hashKey: f3.transactionHashKey }, 'fk'), true, 'v3 failed webhook uses hashKey');
+assert.equal(await L.verifyFawaterk({ ...f3 }, 'other'), false, 'wrong vendor key');
 
 // Bunny token
 const url = await L.bunnyEmbedUrl('123', 'vid-1', 'key', 3600, 1_700_000_000);
