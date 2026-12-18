@@ -62,6 +62,18 @@ async function confirm(sb: Sb, paymentId: string) {
   return { ...s, status: s.ok ? 'paid' : 'pending' };
 }
 
+async function adoptByPayload(sb: Sb, ref: string) {
+  if (!isIntentKey(ref) || !fawaterkV3()) return null;
+  const t = await fawaterkV3Call('/api/v3/getTransactionData', { intent_key: ref }).catch((e) => { console.error(String(e)); return null; });
+  const pl = t && (typeof t.pay_load === 'string' ? (() => { try { return JSON.parse(t.pay_load); } catch { return null; } })() : t.pay_load);
+  const id = pl && typeof pl.payment_id === 'string' && /^[0-9a-f-]{36}$/i.test(pl.payment_id) ? pl.payment_id : null;
+  if (!id) return null;
+  const { data } = await sb.from('payments').update({ gateway_ref: ref }).eq('id', id).eq('gateway', 'fawaterk')
+    .in('status', ['pending', 'failed']).is('gateway_ref', null).select('id,status');
+  if (data && data.length) console.warn('fawaterk: adopted unmatched transaction key from pay_load', ref, id);
+  return data && data.length ? data[0] : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   // Fawaterk posts its webhook as a form (application/x-www-form-urlencoded), our own calls are JSON
@@ -110,7 +122,11 @@ Deno.serve(async (req) => {
   // retries the same amount (its pay_load then still names the first attempt), so take the newest pending match.
   const { data: rows } = await sb.from('payments').select('id,status').eq('gateway', 'fawaterk').eq('gateway_ref', ref)
     .order('created_at', { ascending: false }).limit(5);
-  const p = (rows ?? []).find((x: any) => x.status === 'pending') ?? (rows ?? []).find((x: any) => x.status === 'failed') ?? (rows ?? [])[0];
+  let p: any = (rows ?? []).find((x: any) => x.status === 'pending') ?? (rows ?? []).find((x: any) => x.status === 'failed') ?? (rows ?? [])[0];
+  // No payment holds this v3 key (e.g. create-checkout could not store it): ask Fawaterk which payment the transaction
+  // was opened for (pay_load.payment_id) and adopt the key, but only onto our own open Fawaterk payment that has no key yet.
+  // confirm() then still checks paid + amount against Fawaterk's API, exactly as for any other payment.
+  if (!p && v3key && String(body.status ?? '').toLowerCase() === 'paid') p = await adoptByPayload(sb, ref);
   if (!p) { await markProcessed(sb, 'fawaterk', eventId); return new Response('ignored'); }
 
   const r = await confirm(sb, p.id);
