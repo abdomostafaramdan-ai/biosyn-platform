@@ -901,7 +901,6 @@
     grid.innerHTML = c.fields.slice(0, 40).map(siteField).join('');
     const btn = $('button.bs-btn-primary', form); if (btn && c.submit) btn.textContent = String(c.submit).slice(0, 60);
   }
-  window.siteFieldHtml = siteField;
 
   async function pageTeach() {
     const forms = $$('form.bx-form'), fi = forms.find((f) => $('#i-n', f)), fh = forms.find((f) => $('#h-n', f));

@@ -4,7 +4,7 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const D = window.Dash;
-  const PAGES = [['index.html', 'الرئيسية'], ['courses.html', 'الدورات المسجلة'], ['interactive.html', 'الدورات التفاعلية'], ['pricing.html', 'الأسعار'], ['instructors.html', 'المحاضرون'], ['consultations.html', 'الاستشارات'], ['institutions.html', 'حلول المؤسسات'], ['teach.html', 'انضم كمحاضر'], ['about.html', 'من نحن'], ['news.html', 'الأخبار والفعاليات'], ['blog.html', 'المدونة'], ['refer.html', 'شهر مجاني'], ['verify.html', 'التحقق من الشهادات'], ['login.html', 'تسجيل الدخول'], ['account.html', 'حساب الطالب'], ['terms.html', 'الشروط والأحكام'], ['privacy.html', 'سياسة الخصوصية']];
+  const PAGES = [['index.html', 'الرئيسية'], ['courses.html', 'الدورات المسجلة'], ['interactive.html', 'الدورات التفاعلية'], ['pricing.html', 'الأسعار'], ['instructors.html', 'المحاضرون'], ['consultations.html', 'الاستشارات'], ['institutions.html', 'حلول المؤسسات'], ['teach.html', 'انضم كمحاضر'], ['about.html', 'من نحن'], ['news.html', 'الأخبار والفعاليات'], ['blog.html', 'المدونة'], ['verify.html', 'التحقق من الشهادات'], ['login.html', 'تسجيل الدخول'], ['account.html', 'حساب الطالب'], ['terms.html', 'الشروط والأحكام'], ['privacy.html', 'سياسة الخصوصية']];
   const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   let catalog = null;
   const loadCatalog = async () => {
