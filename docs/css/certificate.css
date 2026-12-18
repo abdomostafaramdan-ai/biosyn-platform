@@ -13,7 +13,7 @@
 
 .cx-cert{width:1123px;height:794px;position:relative;overflow:hidden;background:#fff;color:#2b0b52;font-family:'Roboto Slab',Georgia,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .cx-art{position:absolute;inset:0;width:100%;height:100%}
-.cx-wm{position:absolute;left:50%;top:47%;width:360px;height:374px;transform:translate(-50%,-50%);background:url(../img/biosyn-mark.png) center/contain no-repeat;opacity:.13;pointer-events:none}
+.cx-wm{position:absolute;left:50%;top:47%;width:360px;height:374px;transform:translate(-50%,-50%);background:url(../img/biosyn-mark.png?v=6e76ce27) center/contain no-repeat;opacity:.13;pointer-events:none}
 .cx-body{position:absolute;inset:0;padding:74px 170px 0;text-align:center;display:flex;flex-direction:column;align-items:center}
 .cx-h1{font:900 78px/1 Montserrat,Arial,sans-serif;letter-spacing:3px;color:#2b0b52}
 .cx-h2{font:800 21px/1 Montserrat,Arial,sans-serif;letter-spacing:11px;margin:8px 0 0;padding-left:11px;color:#2b0b52}
@@ -34,7 +34,7 @@
 .cx-slot .cx-code{letter-spacing:2px}
 .cx-stamp{position:relative;width:150px;height:150px;justify-self:center}
 .cx-stamp svg{width:100%;height:100%;display:block}
-.cx-mark{position:absolute;left:50%;top:50%;width:66px;height:68px;transform:translate(-50%,-50%);background:#3a2a8c;-webkit-mask:url(../img/biosyn-mark.png) center/contain no-repeat;mask:url(../img/biosyn-mark.png) center/contain no-repeat}
+.cx-mark{position:absolute;left:50%;top:50%;width:66px;height:68px;transform:translate(-50%,-50%);background:#3a2a8c;-webkit-mask:url(../img/biosyn-mark.png?v=6e76ce27) center/contain no-repeat;mask:url(../img/biosyn-mark.png?v=6e76ce27) center/contain no-repeat}
 .cx-verify{position:absolute;left:0;right:0;bottom:30px;display:flex;align-items:center;justify-content:center;gap:10px;font:500 13px/1.2 Montserrat,Arial,sans-serif;color:#5b4f7a}
 .cx-verify b{font-weight:700;color:#2b0b52}
 .cx-qr{display:inline-block;line-height:0;background:#fff}

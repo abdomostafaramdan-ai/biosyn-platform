@@ -8,7 +8,7 @@ can keep these files for a long time and still pick up every edit at once.
 
 Run: python3 scripts/assets/version.py        (rewrites in place, prints what changed)
      python3 scripts/assets/version.py --check (exit 1 if anything would change)
-Only references written as a literal path are touched; paths built at runtime (img/courses/${slug}.webp) are left alone.
+Only references written as a literal path (css/…, ./css/…, /css/…, ../img/… from a CSS file) are touched; paths built at runtime (img/courses/${slug}.webp) are left alone.
 """
 import hashlib
 import pathlib
@@ -17,8 +17,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2] / 'docs'
 EXTS = r'css|js|png|jpe?g|webp|svg|gif|ico|woff2?|json'
-# (quote or paren or start) [optional ./ or /] (css|js|img)/ path.ext [?v=...]   — not preceded by a letter/slash (so not part of an external URL)
-REF = re.compile(r'''(?<![\w/.:-])(\.?/)?((?:css|js|img)/[\w./-]+?\.(?:%s))(\?v=[\w.-]*)?(?=["'\s)\\`>,])''' % EXTS)
+# (quote or paren or start) [optional ../ or ./ or /] (css|js|img)/ path.ext [?v=...]   — not preceded by a letter/slash (so not part of an external URL)
+# ../ covers CSS url(../img/x.png) and pages one folder down (privacy-policy/index.html); both resolve to docs/<path>.
+REF = re.compile(r'''(?<![\w/.:-])(\.\./|\.?/)?((?:css|js|img)/[\w./-]+?\.(?:%s))(\?v=[\w.-]*)?(?=["'\s)\\`>,])''' % EXTS)
 SKIP_DIRS = {'floorplan', 'node_modules'}
 
 
