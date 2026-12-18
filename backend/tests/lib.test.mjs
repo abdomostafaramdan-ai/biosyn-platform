@@ -48,3 +48,13 @@ const exp = 1_700_003_600;
 const tok = crypto.createHash('sha256').update('key' + 'vid-1' + exp).digest('hex');
 assert.equal(url, `https://iframe.mediadelivery.net/embed/123/vid-1?token=${tok}&expires=${exp}`);
 console.log('all lib tests passed');
+
+// Fawaterk v3 intent keys are not UUIDs in practice ("zyacmyd9hp6izksakq"); v2 invoice ids are numeric
+{
+  const F = await import('../supabase/functions/_shared/fawaterk.ts');
+  assert.equal(F.isIntentKey('zyacmyd9hp6izksakq'), true, 'live v3 intent key');
+  assert.equal(F.isIntentKey('6f9619ff-8b86-d011-b42d-00cf4fc964ff'), true, 'uuid intent key');
+  assert.equal(F.isIntentKey('1234567'), false, 'v2 invoice id');
+  assert.equal(F.isIntentKey(null), false);
+  console.log('fawaterk intent key tests passed');
+}

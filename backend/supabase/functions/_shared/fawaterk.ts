@@ -10,8 +10,8 @@ export const fawaterkV3 = () => !!(sec('FAWATERK_CLIENT_ID') && sec('FAWATERK_CL
 export const fawaterkOn = () => !!(sec('FAWATERK_API_KEY') || fawaterkV3());
 // webhook signatures are HMAC-SHA256 with the vendor API key (same key in v2 and v3)
 export const fawaterkSigningKey = () => sec('FAWATERK_VENDOR_KEY') || sec('FAWATERK_API_KEY');
-// a v3 intent_key is a UUID; v2 invoice ids are numeric
-export const isIntentKey = (ref: string | null | undefined) => !!ref && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref);
+// v2 invoice ids are numeric; a v3 intent_key is not (the docs say UUID, live keys look like "zyacmyd9hp6izksakq")
+export const isIntentKey = (ref: string | null | undefined) => !!ref && !/^\d+$/.test(ref) && /^[A-Za-z0-9-]{8,64}$/.test(ref);
 
 let tok: { v: string; exp: number; base: string; id: string } | null = null;
 
