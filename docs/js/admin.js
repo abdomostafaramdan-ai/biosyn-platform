@@ -812,8 +812,8 @@
       };
       const act = async (uid, ban) => {
         const r = rows.find((x) => x.user_id === uid);
-        if (!confirm(ban ? `حظر ${r ? r.full_name || r.email : ''}؟ هيتقفل عليه الدخول والمشاهدة، واشتراكه هيتوقف مؤقتًا والمدة المتبقية محفوظة.` : `رفع الحظر عن ${r ? r.full_name || r.email : ''}؟ هيقدر يدخل تاني، واشتراكه هيرجع بنفس المدة اللي كانت فاضلة.`)) return;
-        try { await sb.rpc('admin_ban_user', { p_user: uid, p_ban: ban, p_reason: ban ? 'حظر من الإدارة بعد مراجعة التنبيهات' : null }); ui.toast(ban ? 'تم حظر الحساب وإيقاف اشتراكه مؤقتًا.' : 'تم رفع الحظر وإرجاع الاشتراك.'); D.reload(); }
+        if (!confirm(ban ? `حظر ${r ? r.full_name || r.email : ''}؟ هيتقفل عليه الدخول والمشاهدة، وأيام اشتراكه هتفضل تتعدّ طول فترة الحظر.` : `رفع الحظر عن ${r ? r.full_name || r.email : ''}؟ هيقدر يدخل ويتفرج تاني باللي فاضل من اشتراكه.`)) return;
+        try { await sb.rpc('admin_ban_user', { p_user: uid, p_ban: ban, p_reason: ban ? 'حظر من الإدارة بعد مراجعة التنبيهات' : null }); ui.toast(ban ? 'تم حظر الحساب.' : 'تم رفع الحظر.'); D.reload(); }
         catch (x) { ui.toast(arErr(x), 'err'); }
       };
       $$('[data-ban]', main).forEach((b) => (b.onclick = () => act(b.dataset.ban, true)));
