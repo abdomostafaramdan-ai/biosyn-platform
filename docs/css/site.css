@@ -1,6 +1,6 @@
 /* Biosyn Egypt platform — styles on top of the Biosyn design system (tokens.css + bundle.css).
    Only tokens are used for colour, type, space and radius. Prefix: bx- */
-:root { --mark-mask: url('../img/biosyn-mark.png'); }
+:root { --mark-mask: url('../img/biosyn-mark.png?v=6e76ce27'); }
 
 .bs-root { min-height: 100%; }
 .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }

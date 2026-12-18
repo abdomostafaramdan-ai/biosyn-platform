@@ -2,7 +2,7 @@
 /* Biosyn components. Values come from tokens.css; nothing here re-declares a token. */
 :root {
   --brand-gradient: linear-gradient(135deg, var(--brand-green) 0%, var(--brand-lime) 55%, var(--brand-yellow) 100%);
-  --mark-mask: url('../img/biosyn-mark.png');
+  --mark-mask: url('../img/biosyn-mark.png?v=6e76ce27');
 }
 
 html, body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); margin: 0; }

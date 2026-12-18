@@ -73,7 +73,8 @@
       await ensureFresh();
       h.Authorization = 'Bearer ' + (session ? session.access_token : C.SUPABASE_KEY);
     }
-    const r = await fetch(C.SUPABASE_URL + path, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined });
+    // no-store: API answers (plans, settings, site_content, session data) must never come from the browser's HTTP cache
+    const r = await fetch(C.SUPABASE_URL + path, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined, cache: 'no-store' });
     const text = await r.text();
     let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
     if (!r.ok) {
