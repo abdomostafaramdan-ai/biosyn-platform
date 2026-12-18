@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const esc = window.esc || ((s) => String(s ?? ''));
+  // this file loads before app.js (window.esc is not defined yet), so escape here instead of falling back to the raw string
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const err = (e) => (window.arErr ? window.arErr(e) : e.message);
   const LEVELS = ['مبتدئ', 'مبتدئ ومتوسط', 'متوسط', 'متوسط ومتقدم', 'متقدم', 'كل المستويات'];
   const AUDIENCE = ['طلاب فقط', 'باحثون فقط', 'طلاب وباحثون', 'أعضاء هيئة التدريس فقط', 'مهنيون فقط', 'طلاب وباحثون وأعضاء هيئة تدريس ومهنيون'];
