@@ -558,7 +558,12 @@
       if (r && r.action === 'banned') secBanned();
       else if (r && r.action === 'paused') secPaused();
       else if (r && r.action === 'logged' && kind !== 'devtools') toast('🛡️ اتسجلت محاولة التصوير عندنا (الحسابات الإدارية والمحاضرين مش بتتحظر تلقائيًا).');
-      else if (r && r.action === 'warned') ui.modal(`<h3>⚠️ تحذير</h3><p>رصدنا محاولة تصوير أو تسجيل للشاشة أثناء مشاهدة المحاضرة. المحتوى محمي ومربوط بحسابك، وتكرار المحاولة هيؤدي إلى <b>إيقاف اشتراكك مؤقتًا</b>. وصلك تنبيه بده في الإشعارات كمان.</p><div class="bx-modal-actions"><button class="bs-btn bs-btn-primary" data-x>فهمت</button></div>`, (m, close) => { $('[data-x]', m).onclick = close; });
+      else if (r && r.action === 'warned') {
+        // the video stays covered until the student acknowledges the warning
+        const lock = (on) => document.querySelectorAll('.bx-shield').forEach((sh) => { if (on) { const b = sh.querySelector('b'); if (b) b.textContent = 'التصوير والتسجيل ممنوعين'; } sh.hidden = !on; });
+        lock(true);
+        ui.modal(`<h3>⚠️ تحذير</h3><p>رصدنا محاولة تصوير أو تسجيل للشاشة أثناء مشاهدة المحاضرة. المحتوى محمي ومربوط بحسابك، وتكرار المحاولة هيؤدي إلى <b>حظر حسابك</b> وأيام اشتراكك هتفضل تتعدّ طول فترة الحظر. وصلك التحذير ده في الإشعارات وعلى الإيميل كمان.</p><div class="bx-modal-actions"><button class="bs-btn bs-btn-primary" data-x>فهمت</button></div>`, (m, close) => { $('[data-x]', m).onclick = () => { close(); if (document.hasFocus()) lock(false); }; });
+      }
     }
     window.secPaused = function secPaused() {
       document.querySelectorAll('iframe, video').forEach((f) => f.remove());
@@ -568,7 +573,7 @@
     window.secBanned = async function secBanned() {
       document.querySelectorAll('iframe').forEach((f) => f.remove());
       const box = document.querySelector('main') || document.body;
-      box.innerHTML = '<div class="bx-empty-big" style="margin:60px auto;max-width:560px"><b>تم إيقاف حسابك</b>تم حظر الحساب وإلغاء الاشتراك بسبب محاولة تصوير أو تسجيل محتوى المحاضرات، وده مخالف لشروط الاستخدام. لو شايف إن ده حصل بالغلط، راسلنا على contact@biosyneg.com.</div>';
+      box.innerHTML = '<div class="bx-empty-big" style="margin:60px auto;max-width:560px"><b>⛔ تم حظر حسابك</b>اتحظر الحساب بسبب تكرار محاولة تصوير أو تسجيل محتوى المحاضرات، وده مخالف لشروط الاستخدام. أيام اشتراكك بتفضل تتعدّ طول فترة الحظر، ووصلك إيميل بالتفاصيل. لو شايف إن ده حصل بالغلط، راسلنا على contact@biosyneg.com أو واتساب 01069151456.</div>';
       try { await sb.auth.signOut(); } catch {}
     };
 

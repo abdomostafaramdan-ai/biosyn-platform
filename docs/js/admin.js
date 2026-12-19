@@ -199,6 +199,37 @@
       main.innerHTML = D.panel('أسئلة الطلاب للمحاضرين', `<p class="bx-hint" style="margin-top:0">جميع أسئلة الطلاب في الدورات. أسئلة الدورات غير المرتبطة بحساب محاضر تصل إلى الفريق هنا للرد عليها.</p><div data-ib></div>`);
       await Chat.inbox($('[data-ib]', main), { mode: 'staff', kind: 'course', empty: 'لا توجد أسئلة بعد' });
     },
+    async notify(main) {
+      main.innerHTML = D.panel('إرسال إشعار', `<p class="bx-hint" style="margin-top:0">الإشعار بيظهر في جرس 🔔 لوحة الطالب أو المحاضر (بيتحدّث كل دقيقة). ولو علّمت على «ابعت إيميل كمان» بيوصلهم على البريد، والإرسال الجماعي بيستثني اللي لغوا الاشتراك في الرسائل.</p>
+        <form id="nf" style="display:grid;gap:12px;max-width:640px">
+          <div class="bx-field"><label for="nf-a">إلى</label><select id="nf-a" class="bx-select"><option value="user">مستخدم واحد (بالإيميل)</option><option value="students">كل الطلاب</option><option value="instructors">كل المحاضرين</option><option value="all">الكل (طلاب ومحاضرين)</option></select></div>
+          <div class="bx-field" id="nf-ew"><label for="nf-e">إيميل المستخدم</label><input id="nf-e" class="bx-input" type="email" dir="ltr" placeholder="name@example.com"></div>
+          <div class="bx-field"><label for="nf-t">العنوان *</label><input id="nf-t" class="bx-input" maxlength="120" required placeholder="مثال: محاضرة جديدة اتضافت"></div>
+          <div class="bx-field"><label for="nf-b">النص</label><textarea id="nf-b" class="bx-input" rows="4" maxlength="600"></textarea></div>
+          <div class="bx-field"><label for="nf-l">رابط عند الضغط (اختياري)</label><input id="nf-l" class="bx-input" dir="ltr" placeholder="courses.html أو https://..."></div>
+          <label class="bx-check" style="min-height:auto"><input type="checkbox" id="nf-m"> ابعت إيميل كمان</label>
+          <div class="bx-formmsg" aria-live="polite"></div>
+          <div><button class="bs-btn bs-btn-primary" type="submit">إرسال</button></div>
+        </form>`);
+      const f = $('#nf', main), aud = $('#nf-a', f), msg = $('.bx-formmsg', f);
+      const sync = () => { $('#nf-ew', f).hidden = aud.value !== 'user'; }; aud.onchange = sync; sync();
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const a = aud.value, mail = $('#nf-m', f).checked, who = { user: $('#nf-e', f).value.trim(), students: 'كل الطلاب', instructors: 'كل المحاضرين', all: 'كل المستخدمين' }[a];
+        if (a === 'user' && !who) { msg.className = 'bx-formmsg err'; msg.textContent = 'اكتب إيميل المستخدم.'; return; }
+        if (a !== 'user' && !confirm(`إرسال الإشعار لـ ${who}${mail ? ' + إيميل لكل واحد' : ''}؟`)) return;
+        const btn = $('[type=submit]', f); btn.disabled = true;
+        try {
+          const r = await sb.rpc('admin_send_notification', { p_audience: a, p_email: a === 'user' ? who : null, p_title: $('#nf-t', f).value, p_body: $('#nf-b', f).value, p_link: $('#nf-l', f).value || null, p_send_email: mail });
+          msg.className = 'bx-formmsg ok'; msg.textContent = `✓ وصل الإشعار لـ ${r.notified} حساب${mail ? ` واتبعت ${r.emailed} إيميل` : ''}.`;
+          $('#nf-t', f).value = ''; $('#nf-b', f).value = '';
+        } catch (x) {
+          const t = String((x && x.message) || x);
+          msg.className = 'bx-formmsg err'; msg.textContent = /user not found/.test(t) ? 'مفيش حساب بالإيميل ده.' : /bad link/.test(t) ? 'الرابط لازم يكون صفحة من الموقع أو يبدأ بـ https://' : arErr(x);
+        }
+        btn.disabled = false;
+      };
+    },
     async analytics(main) { await window.courseAnalytics(main, { admin: true, edit: isAdmin() }); },
     async traffic(main) { await window.trafficDashboard(main); },
     async ads(main) { await window.adsDashboard(main); },
@@ -315,12 +346,31 @@
       const users = await sb.rpc('admin_users');
       const draw = (t) => {
         const list = users.filter((u) => !t || (u.full_name + ' ' + u.email + ' ' + (u.phone || '') + ' ' + (u.whatsapp || '')).toLowerCase().includes(t.toLowerCase()));
-        $('#ul').innerHTML = D.table(['الاسم', 'البريد', 'الهاتف', 'واتساب', 'التسجيل', 'الدور', ''], list.map((u) => [esc(u.full_name || '—'), `<span class="bx-kbd">${esc(u.email)}</span>`, `<span class="bx-kbd">${esc(u.phone || '—')}</span>`, u.whatsapp ? `<a class="bx-link bx-kbd" dir="ltr" href="https://wa.me/${esc(u.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : '—', D.date(u.created_at), isAdmin() && u.id !== sb.user.id ? `<select class="bx-select" data-u="${u.id}" aria-label="دور ${esc(u.full_name || u.email)}">${Object.entries(D.roleAr).map(([k, v]) => `<option value="${k}" ${k === u.role ? 'selected' : ''}>${v}</option>`).join('')}</select>` : D.roleAr[u.role], isAdmin() ? `<button class="bx-linkbtn" data-dev="${u.id}">مسح الأجهزة</button>` : '']), 'لا يوجد مستخدمون');
+        $('#ul').innerHTML = D.table(['الاسم', 'البريد', 'الهاتف', 'واتساب', 'التسجيل', 'الدور', ''], list.map((u) => [esc(u.full_name || '—'), `<span class="bx-kbd">${esc(u.email)}</span>`, `<span class="bx-kbd">${esc(u.phone || '—')}</span>`, u.whatsapp ? `<a class="bx-link bx-kbd" dir="ltr" href="https://wa.me/${esc(u.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : '—', D.date(u.created_at), isAdmin() && u.id !== sb.user.id ? `<select class="bx-select" data-u="${u.id}" aria-label="دور ${esc(u.full_name || u.email)}">${Object.entries(D.roleAr).map(([k, v]) => `<option value="${k}" ${k === u.role ? 'selected' : ''}>${v}</option>`).join('')}</select>` : D.roleAr[u.role], `<button class="bx-linkbtn" data-dm="${u.id}">💬 مراسلة</button>${isAdmin() ? ` · <button class="bx-linkbtn" data-dev="${u.id}">مسح الأجهزة</button>` : ''}`]), 'لا يوجد مستخدمون');
       };
       main.innerHTML = D.panel('المستخدمون', `<div class="bx-search" style="margin-bottom:12px"><input id="us" class="bx-input" type="search" placeholder="ابحث بالاسم أو البريد أو الهاتف" aria-label="بحث"></div><div id="ul"></div>`, `<span class="bx-hint">${users.length >= 500 ? 'آخر 500' : users.length} مستخدم</span> <button class="bs-btn bs-btn-secondary bs-btn-sm" type="button" id="uxl">⬇ تحميل Excel</button>`);
       $('#us').oninput = (e) => draw(e.target.value); draw('');
       $('#uxl').onclick = (ev) => window.exportUsersXlsx(ev.target);
       $('#ul').addEventListener('click', async (e) => {
+        const dm = e.target.closest('[data-dm]');
+        if (dm) {
+          const u = users.find((x) => x.id === dm.dataset.dm);
+          ui.modal(`<h3>رسالة إلى ${esc((u && (u.full_name || u.email)) || '')}</h3><p class="bx-hint" style="margin-top:0">بتوصله في «الرسائل والدعم» في حسابه، وفي الإشعارات، وعلى الإيميل.</p>
+            <div class="bx-field"><label for="dm-s">الموضوع</label><input id="dm-s" class="bx-input" maxlength="160" placeholder="رسالة من فريق Biosyn"></div>
+            <div class="bx-field"><label for="dm-b">الرسالة *</label><textarea id="dm-b" class="bx-input" rows="5" maxlength="4000"></textarea></div>
+            <div class="bx-formmsg" aria-live="polite"></div>
+            <div class="bx-modal-actions"><button class="bs-btn bs-btn-primary" data-go>إرسال</button><button class="bs-btn bs-btn-ghost" data-x>إلغاء</button></div>`, (m, close) => {
+            $('[data-x]', m).onclick = close;
+            $('[data-go]', m).onclick = async (ev) => {
+              const body = $('#dm-b', m).value.trim(); const say = $('.bx-formmsg', m);
+              if (!body) { say.className = 'bx-formmsg err'; say.textContent = 'اكتب الرسالة.'; return; }
+              ev.target.disabled = true;
+              try { const id = await sb.rpc('admin_message_user', { p_user: dm.dataset.dm, p_subject: $('#dm-s', m).value, p_body: body }); close(); ui.toast('اتبعتت الرسالة.'); if (window.Chat && id) Chat.openThread(id); }
+              catch (x) { say.className = 'bx-formmsg err'; say.textContent = arErr(x); ev.target.disabled = false; }
+            };
+          });
+          return;
+        }
         const b = e.target.closest('[data-dev]'); if (!b) return;
         if (!confirm('مسح كل الأجهزة المسجلة لهذا الحساب؟ سيتمكن من المشاهدة من جهازين جديدين.')) return;
         try { await sb.remove('user_devices', { user_id: 'eq.' + b.dataset.dev }); ui.toast('تم مسح الأجهزة.'); } catch (err) { ui.toast(arErr(err), 'err'); }
@@ -786,13 +836,13 @@
       const KIND = { capture_shortcut: 'تصوير الشاشة', record_shortcut: 'تسجيل الشاشة', devtools: 'أدوات المطوّر' };
       const wa = (p) => { const x = String(p || '').replace(/\D/g, ''); return x ? (x.startsWith('0') ? '2' + x : x) : ''; };
       const day = Date.now() - 86400000;
-      main.innerHTML = G.html + D.panel('محاولات تصوير المحاضرات', `<p class="bx-hint" style="margin-top:0">صفحة المشاهدة بتبلّغ هنا عن محاولات تصوير أو تسجيل الشاشة (أزرار PrintScreen، Win+Shift+S، Win+Alt+R، Cmd+Shift+3/4/5) وعن فتح أدوات المطوّر. مع كل محاولة بيوصلك إشعار فيه بيانات الحساب. الإيقاف التلقائي بيوقف الاشتراك مؤقتًا بس، أما الحظر اليدوي فبيقفل المشاهدة ويلغي الاشتراك ويمنع تسجيل الدخول.<br><b>مهم:</b> المتصفح مش بيقدر يشوف برامج التسجيل اللي شغالة على الجهاز أو تصوير الشاشة بموبايل، ودول بتغطيهم العلامة المائية المتحركة اللي فيها إيميل الطالب ورقمه.</p>
+      main.innerHTML = G.html + D.panel('محاولات تصوير المحاضرات', `<p class="bx-hint" style="margin-top:0">صفحة المشاهدة بتبلّغ هنا عن محاولات تصوير أو تسجيل الشاشة (أزرار PrintScreen، Win+Shift+S، Win+Alt+R، Cmd+Shift+3/4/5) وعن فتح أدوات المطوّر. مع كل محاولة بيوصلك إشعار فيه بيانات الحساب. أول محاولة بتطلّع للطالب تحذير على الشاشة وفي الإشعارات وعلى الإيميل، والتكرار بيحظر الحساب تلقائيًا (الدخول والمشاهدة بيتقفلوا، وأيام اشتراكه بتفضل تتعدّ)، وبيوصله إيميل بالحظر. رفع الحظر بيصفّر مخالفاته وبيبعتله إيميل.</p>
         <div class="bx-stats">${D.stat('حسابات عليها تنبيهات', rows.filter((r) => Number(r.incidents)).length, `${rows.filter((r) => r.last_at && new Date(r.last_at) > day).length} خلال آخر 24 ساعة`)}${D.stat('اشتراكات موقوفة', rows.filter((r) => paused.has(r.user_id)).length, 'موقوفة تلقائيًا أو يدويًا، والمدة محفوظة')}${D.stat('محظورين', rows.filter((r) => r.banned_at).length, 'ممنوعين من الدخول والمشاهدة')}</div>
-        <fieldset class="bx-field" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0"><legend style="padding:0 6px">الإيقاف التلقائي</legend>
-          <label class="bx-check" style="min-height:auto"><input type="checkbox" id="sec-auto" ${C.auto_ban ? 'checked' : ''}> أوقف اشتراك الطالب مؤقتًا تلقائيًا عند تكرار محاولات التصوير أو التسجيل</label>
-          <div class="bx-row" style="gap:10px;align-items:end;flex-wrap:wrap;margin-top:8px"><div class="bx-field"><label for="sec-n" class="bx-hint">الإيقاف بعد</label><select id="sec-n" class="bx-select">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${Number(C.ban_after) === n ? 'selected' : ''}>${n === 1 ? 'أول محاولة' : `${n} محاولات (أول ${n - 1} تحذير)`}</option>`).join('')}</select></div>
+        <fieldset class="bx-field" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0"><legend style="padding:0 6px">الحظر التلقائي</legend>
+          <label class="bx-check" style="min-height:auto"><input type="checkbox" id="sec-auto" ${C.auto_ban ? 'checked' : ''}> احظر حساب الطالب تلقائيًا عند تكرار محاولات التصوير أو التسجيل</label>
+          <div class="bx-row" style="gap:10px;align-items:end;flex-wrap:wrap;margin-top:8px"><div class="bx-field"><label for="sec-n" class="bx-hint">الحظر بعد</label><select id="sec-n" class="bx-select">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${Number(C.ban_after) === n ? 'selected' : ''}>${n === 1 ? 'أول محاولة' : `${n} محاولات (أول ${n - 1} تحذير)`}</option>`).join('')}</select></div>
           <button type="button" class="bs-btn bs-btn-primary bs-btn-sm" id="sec-save">حفظ</button></div>
-          <small class="bx-hint">الأزرار ممكن تتداس بالغلط، فالافتراضي إن أول مرة الطالب ياخد تحذير على الشاشة وفي الإشعارات، والتانية اشتراكه يتوقف مؤقتًا من غير ما يتلغي، والمدة المتبقية بتفضل محفوظة. بيوصلك إشعار وتقدر تستأنف الاشتراك من هنا، ومع الاستئناف مخالفاته بتتصفّر. فتح أدوات المطوّر بيتسجل بس. المحاضرين والإدارة عمرهم ما بيتوقفوا تلقائيًا. الحظر الكامل بقى يدوي بس من زرار «حظر».</small></fieldset>
+          <small class="bx-hint">الأزرار ممكن تتداس بالغلط، فالافتراضي إن أول مرة الطالب ياخد تحذير (شاشة + إشعار + إيميل)، والتانية حسابه يتحظر وأيام اشتراكه تفضل تتعدّ. بيوصلك إشعار وتقدر ترفع الحظر من هنا. فتح أدوات المطوّر بيتسجل بس. المحاضرين والإدارة عمرهم ما بيتحظروا تلقائيًا.</small></fieldset>
         ${D.table(['الحساب', 'التنبيهات', 'آخر تنبيه', 'الحالة', ''], rows.map((r) => {
           const w = wa(r.whatsapp || r.phone);
           return [
@@ -806,7 +856,7 @@
       G.wire(main);
       $('#sec-save', main).onclick = async (e) => {
         e.target.disabled = true;
-        try { await sb.rpc('admin_security_settings', { p_auto_ban: $('#sec-auto', main).checked, p_ban_after: parseInt($('#sec-n', main).value, 10) }); ui.toast('تم حفظ إعدادات الإيقاف التلقائي.'); }
+        try { await sb.rpc('admin_security_settings', { p_auto_ban: $('#sec-auto', main).checked, p_ban_after: parseInt($('#sec-n', main).value, 10) }); ui.toast('تم حفظ إعدادات الحظر التلقائي.'); }
         catch (x) { ui.toast(arErr(x), 'err'); }
         e.target.disabled = false;
       };
@@ -1530,7 +1580,7 @@
   window.BiosynPages.admin = async () => {
     me = await D.guard(['admin', 'support']); if (!me) return;
     if (!(await mfaGate())) return;
-    const items = [{ id: 'home', label: 'اليوم', icon: 'home' }, { id: 'insights', label: 'مركز التحليلات', icon: 'chart' }, { id: 'finance', label: 'الحسابات', icon: 'coin' }, { id: 'requests', label: 'صندوق الطلبات', icon: 'inbox' }, { id: 'proposals', label: 'دورات مقدّمة', icon: 'book' }, { id: 'courses', label: 'الدورات', icon: 'book' }, { id: 'imonitor', label: 'متابعة المحاضرين', icon: 'users' }, { id: 'faculties', label: 'الكليات والتخصصات', icon: 'list' }, { id: 'traffic', label: 'زيارات المنصة', icon: 'chart' }, { id: 'ads', label: 'الحملات الإعلانية', icon: 'tag' }, { id: 'seo', label: 'السيو والظهور', icon: 'chart' }, { id: 'about', label: 'صفحة من نحن', icon: 'book' }, { id: 'social', label: 'السوشيال والنشرة البريدية', icon: 'users' }, { id: 'texts', label: 'نصوص الموقع', icon: 'book' }, { id: 'news', label: 'الأخبار والفعاليات', icon: 'book' }, { id: 'testimonials', label: 'آراء الطلاب', icon: 'chat' }, { id: 'analytics', label: 'تحليلات الدورات', icon: 'chart' }, { id: 'users', label: 'المستخدمون', icon: 'users' }, { id: 'subs', label: 'الاشتراكات السارية', icon: 'card' }, { id: 'security', label: 'مركز الأمان', icon: 'ticket' }, { id: 'campaign', label: 'حملة إعادة التفعيل', icon: 'inbox' }, { id: 'mailcampaigns', label: 'حملات البريد', icon: 'inbox' }, { id: 'emails', label: 'رسائل البريد', icon: 'inbox' }, { id: 'payments', label: 'المدفوعات', icon: 'card' }, { id: 'tickets', label: 'التذاكر والشكاوى', icon: 'ticket' }, { id: 'questions', label: 'أسئلة الطلاب', icon: 'chat' }, { id: 'payouts', label: 'سحوبات المحاضرين', icon: 'coin' }, { id: 'contracts', label: 'عقود المحاضرين', icon: 'list' }, { id: 'plans', label: 'الباقات والأسعار', icon: 'list' }, { id: 'coupons', label: 'كوبونات الخصم', icon: 'card' }, { id: 'forms', label: 'النماذج والردود', icon: 'inbox' }, { id: 'instructors', label: 'المحاضرون في الموقع', icon: 'users' }, { id: 'blog', label: 'المدونة', icon: 'book' }, { id: 'integrations', label: 'التكاملات', icon: 'card' }, { id: 'settings', label: 'الإعدادات', icon: 'list' }];
+    const items = [{ id: 'home', label: 'اليوم', icon: 'home' }, { id: 'insights', label: 'مركز التحليلات', icon: 'chart' }, { id: 'finance', label: 'الحسابات', icon: 'coin' }, { id: 'requests', label: 'صندوق الطلبات', icon: 'inbox' }, { id: 'proposals', label: 'دورات مقدّمة', icon: 'book' }, { id: 'courses', label: 'الدورات', icon: 'book' }, { id: 'imonitor', label: 'متابعة المحاضرين', icon: 'users' }, { id: 'faculties', label: 'الكليات والتخصصات', icon: 'list' }, { id: 'traffic', label: 'زيارات المنصة', icon: 'chart' }, { id: 'ads', label: 'الحملات الإعلانية', icon: 'tag' }, { id: 'seo', label: 'السيو والظهور', icon: 'chart' }, { id: 'about', label: 'صفحة من نحن', icon: 'book' }, { id: 'social', label: 'السوشيال والنشرة البريدية', icon: 'users' }, { id: 'texts', label: 'نصوص الموقع', icon: 'book' }, { id: 'news', label: 'الأخبار والفعاليات', icon: 'book' }, { id: 'testimonials', label: 'آراء الطلاب', icon: 'chat' }, { id: 'analytics', label: 'تحليلات الدورات', icon: 'chart' }, { id: 'users', label: 'المستخدمون', icon: 'users' }, { id: 'subs', label: 'الاشتراكات السارية', icon: 'card' }, { id: 'security', label: 'مركز الأمان', icon: 'ticket' }, { id: 'campaign', label: 'حملة إعادة التفعيل', icon: 'inbox' }, { id: 'mailcampaigns', label: 'حملات البريد', icon: 'inbox' }, { id: 'emails', label: 'رسائل البريد', icon: 'inbox' }, { id: 'payments', label: 'المدفوعات', icon: 'card' }, { id: 'tickets', label: 'التذاكر والشكاوى', icon: 'ticket' }, { id: 'notify', label: 'إرسال إشعار', icon: 'inbox' }, { id: 'questions', label: 'أسئلة الطلاب', icon: 'chat' }, { id: 'payouts', label: 'سحوبات المحاضرين', icon: 'coin' }, { id: 'contracts', label: 'عقود المحاضرين', icon: 'list' }, { id: 'plans', label: 'الباقات والأسعار', icon: 'list' }, { id: 'coupons', label: 'كوبونات الخصم', icon: 'card' }, { id: 'forms', label: 'النماذج والردود', icon: 'inbox' }, { id: 'instructors', label: 'المحاضرون في الموقع', icon: 'users' }, { id: 'blog', label: 'المدونة', icon: 'book' }, { id: 'integrations', label: 'التكاملات', icon: 'card' }, { id: 'settings', label: 'الإعدادات', icon: 'list' }];
     await D.shell({ title: 'لوحة الإدارة', who: me.full_name || sb.user.email, sub: D.roleAr[me.role], items, views });
     // live counters: new requests + open refund requests (refreshes every minute and when the tab regains focus)
     let lastRef = -1, lastCrit = -1;
