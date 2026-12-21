@@ -27,7 +27,7 @@
 
   // c: { id?, title, body, version, signer_name?, signature_png?, signed_at?, ip?, body_sha256|sha256, course_title? }
   window.contractDoc = (c) => `<article class="kc-doc" dir="rtl" lang="ar">
-    <header class="kc-head"><img src="img/biosyn-logo-light.png?v=3b33e3f3" alt="Biosyn Eg" onerror="this.src='img/biosyn-logo.png?v=062b23c1'"><div><b>${esc(c.title)}</b><small>الإصدار ${esc(c.version)}${c.id ? ' · رقم الاتفاقية ' + esc(String(c.id).slice(0, 8).toUpperCase()) : ''}</small></div></header>
+    <header class="kc-head"><img src="img/biosyn-logo-light.png?v=3b33e3f3" alt="Biosyn Eg" onerror="this.src='img/biosyn-logo.png?v=062b23c1'"><div><b>${esc(c.title)}</b>${c.id ? `<small>رقم الاتفاقية ${esc(String(c.id).slice(0, 8).toUpperCase())}</small>` : ''}</div></header>
     <div class="kc-body">${bodyHTML(c.body)}</div>
     <section class="kc-sign">
       <div><span>الطرف الأول</span><b>Biosyn Eg</b><small>يمثلها: ${esc(window.FOUNDER.name)} (${esc(window.FOUNDER.role)}) · biosyneg.com</small>${window.__founderSig ? `<img class="kc-sig" src="${window.__founderSig}" alt="توقيع ${esc(window.FOUNDER.name)}">` : ''}</div>
@@ -56,10 +56,13 @@
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
       pages.push(cv); y = M;
       // header on every page
-      if (logo) { const lh = 34 * K, lw = logo.width * lh / logo.height; ctx.drawImage(logo, M, y - 4 * K, lw, lh); }
-      ctx.fillStyle = '#010232'; ctx.font = `700 ${15 * K}px ${FONT}`; ctx.fillText(c.title, W - M, y + 14 * K);
+      // logo centred, then the title and the agreement number under it
+      if (logo) { const lh = 38 * K, lw = logo.width * lh / logo.height; ctx.drawImage(logo, (W - lw) / 2, y - 8 * K, lw, lh); }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#010232'; ctx.font = `700 ${15 * K}px ${FONT}`; ctx.fillText(c.title, W / 2, y + 52 * K);
       ctx.fillStyle = '#5d6088'; ctx.font = `400 ${11 * K}px ${FONT}`;
-      ctx.fillText(`الإصدار ${c.version}${c.id ? ' · رقم الاتفاقية ' + String(c.id).slice(0, 8).toUpperCase() : ''} · صفحة ${pages.length}`, W - M, y + 32 * K);
+      ctx.fillText(`${c.id ? 'رقم الاتفاقية ' + String(c.id).slice(0, 8).toUpperCase() + ' · ' : ''}صفحة ${pages.length}`, W / 2, y + 70 * K);
+      ctx.textAlign = 'right'; y += 36 * K;
       y += 46 * K; ctx.fillStyle = '#c6f84a'; ctx.fillRect(M, y, CW, 3 * K); y += 22 * K;
     };
     const ensure = (h) => { if (y + h > H - M) newPage(); };
