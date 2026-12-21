@@ -1,0 +1,157 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><script data-urlfix>(function(l){if(!/(^|\.)biosyneg\.com$/.test(l.hostname))return;if(top!==self){try{top.location.href=l.href}catch(e){document.documentElement.style.display="none"}return}if(l.protocol==="http:"){l.replace("https://"+l.host+l.pathname+l.search+l.hash);return}var p=l.pathname;if(/\.html$/.test(p)&&history.replaceState)history.replaceState(history.state,"",p.replace(/(^|\/)index\.html$/,"$1").replace(/\.html$/,"")+l.search+l.hash)})(location)</script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>توقيع العقد | Biosyn Eg</title><link rel="icon" type="image/png" href="img/favicon-64.png?v=50ff1434">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"><link rel="stylesheet" href="css/contract.css?v=70d9915a">
+<style>
+body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#1a1d3a}
+.sg-bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px;background:#010232;color:#fff}
+.sg-bar b{font-size:15px}.sg-bar div{display:flex;gap:8px;flex-wrap:wrap}
+.sg-btn{font:600 14px/1 'IBM Plex Sans Arabic',Tahoma,sans-serif;padding:11px 16px;border-radius:10px;border:0;cursor:pointer;text-decoration:none;background:#c6f84a;color:#010232}
+.sg-btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}
+.sg-btn[disabled]{opacity:.6;cursor:wait}
+.sg-wrap{max-width:860px;margin:0 auto;padding:24px 12px 80px;display:grid;gap:20px}
+.sg-wrap .kc-doc{box-shadow:0 10px 40px rgba(1,2,50,.12);border-radius:6px}
+.sg-steps{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:#3f4366;margin:0;padding:0;list-style:none}
+.sg-steps li{background:#fff;border-radius:999px;padding:8px 14px}
+.sg-card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 6px 24px rgba(1,2,50,.08)}
+.sg-card h2{margin:0 0 4px;font-size:19px;color:#010232}
+.sg-card>p{margin:0 0 16px;color:#5d6088;font-size:14px}
+.sg-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.sg-grid{grid-template-columns:1fr}}
+.sg-f{display:grid;gap:6px}.sg-f.full{grid-column:1/-1}
+.sg-f label{font-weight:600;font-size:14px;color:#010232}
+.sg-f input{font:400 15px 'IBM Plex Sans Arabic',Tahoma,sans-serif;padding:12px 14px;border:1px solid #d8dbea;border-radius:10px;background:#fafbff;color:#1a1d3a}
+.sg-f input:focus{outline:2px solid #010232;outline-offset:1px;background:#fff}
+.sg-f small{color:#5d6088;font-size:12px}
+.sg-radio{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.sg-pad{border:1.5px dashed #b9bdd6}
+.sg-ok{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.8;margin:16px 0}
+.sg-ok input{margin-top:6px;width:18px;height:18px}
+.sg-msg{min-height:22px;font-size:14px;margin:6px 0}.sg-msg.err{color:#b42318}.sg-msg.ok{color:#16794a}
+.sg-done{background:#e9fbe0;border:1px solid #b6ea9a;color:#14532d;border-radius:12px;padding:14px 16px;font-size:15px}
+.sg-center{max-width:560px;margin:80px auto;text-align:center;font-size:16px;line-height:1.9}
+@media print{.sg-bar,.sg-steps,.sg-card,.sg-done{display:none!important}body{background:#fff}.sg-wrap{padding:0}.sg-wrap .kc-doc{box-shadow:none}}
+</style>
+<meta name="robots" content="noindex,nofollow"></head><body>
+<div class="sg-bar"><b>توقيع العقد إلكترونيًا · Biosyn Eg</b><div id="sg-actions"></div></div>
+<main class="sg-wrap" id="sg"><p class="sg-center">جارٍ تحميل العقد…</p></main>
+<script src="js/config.js?v=2a4e37f1"></script><script src="js/sb.js?v=4fc753ac"></script><script src="js/contract.js?v=9dc7cbe1"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const root = $('#sg'), acts = $('#sg-actions');
+  const token = new URLSearchParams(location.search).get('t') || '';
+  window.FOUNDER = { name: 'عبده مصطفى محمد', role: 'المدير' };
+  const center = (t) => { root.innerHTML = `<p class="sg-center">${t}</p>`; acts.innerHTML = ''; };
+  if (!/^[0-9a-f-]{36}$/i.test(token)) return center('رابط العقد غير صحيح. تأكد من فتح الرابط كاملًا كما وصلك في البريد الإلكتروني.');
+
+  const ERR = {
+    'type your full name': 'اكتب اسمك الكامل كما في البطاقة (ثلاثي على الأقل).',
+    'invalid national id': 'الرقم القومي غير صحيح. اكتب الـ 14 رقمًا كما في البطاقة.',
+    'invalid passport number': 'رقم جواز السفر غير صحيح.',
+    'address required': 'اكتب عنوانك.', 'nationality required': 'اكتب جنسيتك.', 'phone required': 'اكتب رقم هاتفك.',
+    'draw your signature': 'ارسم توقيعك بشكل أوضح في المساحة المخصصة.',
+    'contract changed': 'تم تحديث نص العقد. حدّث الصفحة ووقّع مرة أخرى.',
+    'link expired': 'انتهت صلاحية الرابط. تواصل معنا لإرسال رابط جديد.', 'invalid link': 'هذا الرابط لم يعد صالحًا.',
+  };
+  const errText = (e) => { const m = String((e && e.message) || e); const k = Object.keys(ERR).find((x) => m.includes(x)); return k ? ERR[k] : 'تعذّر إتمام العملية. حاول مرة أخرى.'; };
+
+  const view = (args) => sb.rpc('contract_invite_view', Object.assign({ p_token: token }, args || {}));
+
+  async function showSigned(c) {
+    window.__founderSig = c.founder_sig || null;
+    document.title = c.title + ' · ' + (c.signer_name || '');
+    root.innerHTML = `<div class="sg-done">✓ تم توقيع العقد إلكترونيًا بتاريخ ${esc(new Date(c.signed_at).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'long', timeStyle: 'short' }))}. احتفظ بهذا الرابط، أو حمّل نسخة PDF.</div>${window.contractDoc(c)}`;
+    acts.innerHTML = '<button type="button" class="sg-btn" id="sg-pdf">تحميل PDF</button><button type="button" class="sg-btn ghost" id="sg-print">طباعة</button>';
+    $('#sg-print').onclick = () => window.print();
+    $('#sg-pdf').onclick = async (e) => {
+      e.target.disabled = true; e.target.textContent = 'جارٍ التجهيز…';
+      try {
+        const blob = await window.contractPdf(c), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'Biosyn-contract-' + String(c.id).slice(0, 8).toUpperCase() + '.pdf'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      } catch (x) { window.print(); }
+      e.target.disabled = false; e.target.textContent = 'تحميل PDF';
+    };
+  }
+
+  function showForm(K) {
+    window.__founderSig = K.founder_sig || null;
+    document.title = 'توقيع عقد «' + (K.course || '') + '» · Biosyn Eg';
+    root.innerHTML = `
+      <ol class="sg-steps"><li>١. اقرأ العقد</li><li>٢. أكمل بياناتك</li><li>٣. وقّع</li></ol>
+      <div id="sg-doc">${window.contractDoc(K)}</div>
+      <form class="sg-card" id="sg-form" novalidate>
+        <h2>بياناتك والتوقيع</h2>
+        <p>تظهر البيانات في صدر العقد فور كتابتها. وبالضغط على «توقيع العقد» يصبح توقيعك ملزمًا لك، وتصلك نسخة على بريدك <span dir="ltr">${esc(K.email)}</span>.</p>
+        <div class="sg-grid">
+          <div class="sg-f full"><label for="f-name">الاسم الكامل كما في البطاقة *</label><input id="f-name" autocomplete="name" maxlength="100" value="${esc(K.name || '')}" placeholder="الاسم رباعي"></div>
+          <div class="sg-f"><label for="f-nat">الجنسية *</label><input id="f-nat" maxlength="40" value="مصري"></div>
+          <div class="sg-f"><label for="f-phone">رقم الهاتف / واتساب *</label><input id="f-phone" dir="ltr" inputmode="tel" maxlength="20" value="${esc(K.phone || '')}" placeholder="01xxxxxxxxx"></div>
+          <div class="sg-f full"><label>نوع إثبات الشخصية *</label><div class="sg-radio" role="radiogroup"><label><input type="radio" name="f-idt" value="national_id" checked> بطاقة رقم قومي مصرية</label><label><input type="radio" name="f-idt" value="passport"> جواز سفر (لغير المصريين)</label></div></div>
+          <div class="sg-f"><label for="f-id" id="f-id-l">الرقم القومي (14 رقمًا) *</label><input id="f-id" dir="ltr" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="29901011234567"><small id="f-id-h"></small></div>
+          <div class="sg-f"><label for="f-addr">العنوان *</label><input id="f-addr" maxlength="200" autocomplete="street-address" placeholder="المحافظة، المدينة، الشارع"></div>
+          <div class="sg-f full"><label>توقيعك *</label><div class="kc-pad sg-pad"><canvas id="f-pad" aria-label="مساحة التوقيع"></canvas><span>وقّع هنا بالفأرة أو بإصبعك</span></div><div><button type="button" class="sg-btn" style="background:#eef0f8" id="f-clear">مسح التوقيع</button></div></div>
+        </div>
+        <label class="sg-ok"><input type="checkbox" id="f-ok"> <span>قرأت «${esc(K.title)}» وأوافق على جميع بنوده، وأقر بصحة البيانات التي كتبتها، وبأن توقيعي الإلكتروني هنا ملزم لي وله حجية التوقيع الكتابي.</span></label>
+        <div class="sg-msg" id="f-msg" aria-live="polite"></div>
+        <button type="submit" class="sg-btn" style="font-size:16px;padding:14px 22px">توقيع العقد</button>
+      </form>`;
+    acts.innerHTML = '';
+    const pad = window.signaturePad($('#f-pad'));
+    $('#f-clear').onclick = () => pad.clear();
+    const say = (t, k) => { const m = $('#f-msg'); m.className = 'sg-msg' + (k ? ' ' + k : ''); m.textContent = t || ''; };
+    const idType = () => (document.querySelector('input[name="f-idt"]:checked') || {}).value || 'national_id';
+    const vals = () => ({ p_name: $('#f-name').value.trim().replace(/\s+/g, ' ') || null, p_nationality: $('#f-nat').value.trim() || null, p_id_type: idType(),
+      p_id_number: $('#f-id').value.trim() || null, p_address: $('#f-addr').value.trim() || null, p_phone: $('#f-phone').value.trim() || null });
+    let t = null, seq = 0;
+    const refresh = () => { clearTimeout(t); t = setTimeout(async () => {
+      const n = ++seq;
+      try { const r = await view(vals()); if (n === seq && r && r.state === 'open') { K = r; $('#sg-doc').innerHTML = window.contractDoc(K); } } catch (x) { /* keep the last preview */ }
+    }, 500); };
+    ['#f-name', '#f-nat', '#f-phone', '#f-addr'].forEach((s) => $(s).addEventListener('input', refresh));
+    document.querySelectorAll('input[name="f-idt"]').forEach((r) => (r.onchange = () => {
+      const p = idType() === 'passport';
+      $('#f-id-l').textContent = p ? 'رقم جواز السفر *' : 'الرقم القومي (14 رقمًا) *';
+      $('#f-id').inputMode = p ? 'text' : 'numeric'; $('#f-id').placeholder = p ? 'A12345678' : '29901011234567';
+      $('#f-id').dispatchEvent(new Event('input'));
+    }));
+    $('#f-id').addEventListener('input', (e) => {
+      const toLatin = (s) => s.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+      const v = toLatin(e.target.value).toUpperCase().replace(idType() === 'passport' ? /[^A-Z0-9]/g : /\D/g, '');
+      if (v !== e.target.value) e.target.value = v;
+      $('#f-id-h').textContent = idType() === 'national_id' && v && v.length !== 14 ? `${v.length} من 14 رقمًا` : '';
+      refresh();
+    });
+    $('#sg-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const v = vals();
+      if (!v.p_name || v.p_name.split(' ').length < 3) return say('اكتب اسمك الكامل كما في البطاقة (ثلاثي على الأقل).', 'err');
+      if (!v.p_nationality) return say('اكتب جنسيتك.', 'err');
+      if (!v.p_phone || v.p_phone.replace(/\D/g, '').length < 8) return say('اكتب رقم هاتفك.', 'err');
+      if (v.p_id_type === 'national_id' ? !/^\d{14}$/.test(v.p_id_number || '') : !/^[A-Z0-9]{6,15}$/.test(v.p_id_number || '')) return say(v.p_id_type === 'national_id' ? 'اكتب الرقم القومي (14 رقمًا).' : 'اكتب رقم جواز السفر.', 'err');
+      if (!v.p_address || v.p_address.length < 5) return say('اكتب عنوانك.', 'err');
+      if (pad.isEmpty()) return say('ارسم توقيعك في المساحة المخصصة.', 'err');
+      if (!$('#f-ok').checked) return say('يجب الموافقة على بنود العقد قبل التوقيع.', 'err');
+      const b = $('button[type=submit]', e.target); b.disabled = true; say('جارٍ تجهيز العقد…');
+      try {
+        const r = await view(v); if (!r || r.state !== 'open') throw new Error(r && r.state === 'expired' ? 'link expired' : 'invalid link');
+        K = r; $('#sg-doc').innerHTML = window.contractDoc(K);
+        say('جارٍ التوقيع…');
+        await sb.rpc('contract_invite_sign', Object.assign({ p_token: token, p_sha256: K.sha256, p_signature: pad.toDataURL() }, v));
+        const c = await view(); window.scrollTo(0, 0); await showSigned(c);
+      } catch (x) { b.disabled = false; say(errText(x), 'err'); }
+    };
+  }
+
+  (async () => {
+    try {
+      const r = await view();
+      if (!r || r.state === 'invalid') return center('هذا الرابط غير صالح أو تم إلغاؤه. تواصل معنا على <a href="mailto:contact@biosyneg.com">contact@biosyneg.com</a>.');
+      if (r.state === 'expired') return center('انتهت صلاحية رابط التوقيع. تواصل معنا لإرسال رابط جديد على <a href="mailto:contact@biosyneg.com">contact@biosyneg.com</a>.');
+      if (r.state === 'signed') return showSigned(r);
+      showForm(r);
+    } catch (e) { center('تعذّر تحميل العقد. تحقق من اتصالك بالإنترنت وحدّث الصفحة.'); }
+  })();
+})();
+</script></body></html>

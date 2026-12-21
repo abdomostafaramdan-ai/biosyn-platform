@@ -37,8 +37,55 @@
     });
   }
 
+
+  // ---------- interactive (live) course contracts signed by link ----------
+  async function liveContracts(main) {
+    const site = location.origin, LBL = { sent: ['بانتظار التوقيع', 'warn'], signed: ['موقّع', 'ok'], void: ['ملغي', 'mute'] };
+    const box = document.createElement('div'); main.prepend(box);
+    const draw = async () => {
+      const list = await sb.get('contract_invites', { select: 'id,token,email,fields,status,created_at,expires_at,viewed_at,signer_name,id_number,signed_at,ip', order: 'created_at.desc', limit: 200 }).catch(() => []);
+      box.innerHTML = D.panel('عقود الكورسات التفاعلية (توقيع إلكتروني)', `<p class="bx-hint" style="margin-top:0">املأ بيانات الدورة وبريد المحاضر، فيصله رابط خاص يفتح فيه العقد ويكمل بياناته ويوقّع إلكترونيًا من غير حساب. بعد التوقيع يصلك إشعار، وتصله نسخة على بريده.</p>
+        <form id="lc-f" class="bx-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px">
+          <div class="bx-field"><label for="lc-email">بريد المحاضر *</label><input id="lc-email" class="bx-input" type="email" dir="ltr" required></div>
+          <div class="bx-field"><label for="lc-name">اسم المحاضر</label><input id="lc-name" class="bx-input" maxlength="120"></div>
+          <div class="bx-field"><label for="lc-phone">هاتف المحاضر</label><input id="lc-phone" class="bx-input" dir="ltr" maxlength="20"></div>
+          <div class="bx-field"><label for="lc-course">اسم الدورة *</label><input id="lc-course" class="bx-input" maxlength="160" required></div>
+          <div class="bx-field"><label for="lc-sessions">عدد الجلسات</label><input id="lc-sessions" class="bx-input" inputmode="numeric" maxlength="4"></div>
+          <div class="bx-field"><label for="lc-hours">مدة الجلسة (ساعة)</label><input id="lc-hours" class="bx-input" inputmode="decimal" maxlength="4"></div>
+          <div class="bx-field"><label for="lc-start">بداية العقد</label><input id="lc-start" class="bx-input" type="date"></div>
+          <div class="bx-field"><label for="lc-end">نهاية العقد</label><input id="lc-end" class="bx-input" type="date"></div>
+          <div class="bx-field"><label for="lc-mkt">بداية التسويق</label><input id="lc-mkt" class="bx-input" type="date"></div>
+          <div class="bx-field"><label for="lc-fee">الأجر (جنيه)</label><input id="lc-fee" class="bx-input" inputmode="numeric" value="12000"></div>
+          <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="bs-btn bs-btn-primary" type="submit">إنشاء العقد وإرسال الرابط</button><span class="bx-formmsg" id="lc-msg" aria-live="polite"></span></div>
+        </form>
+        ${D.table(['المحاضر', 'الدورة', 'الحالة', 'التاريخ', ''], list.map((c) => {
+          const [t, k] = LBL[c.status] || [c.status, 'mute'], f = c.fields || {};
+          const st = c.status === 'sent' && new Date(c.expires_at) < new Date() ? ['انتهت صلاحية الرابط', 'danger'] : [t, k];
+          return [`<b>${esc(c.signer_name || f.name || '—')}</b><br><small class="bx-hint" dir="ltr">${esc(c.email)}</small>`, esc(f.course || ''),
+            `<span class="bx-st bx-st-${st[1]}">${st[0]}</span>${c.status === 'sent' ? `<br><small class="bx-hint">${c.viewed_at ? 'فتح الرابط ' + D.dateTime(c.viewed_at) : 'لم يفتح الرابط بعد'}</small>` : ''}`,
+            c.signed_at ? D.dateTime(c.signed_at) : D.date(c.created_at),
+            `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a class="bs-btn bs-btn-secondary bs-btn-sm" href="sign.html?t=${c.token}" target="_blank" rel="noopener">${c.status === 'signed' ? 'عرض العقد' : 'فتح الرابط'}</a>${c.status === 'sent' ? `<button class="bs-btn bs-btn-ghost bs-btn-sm" data-copy="${c.token}">نسخ الرابط</button><button class="bs-btn bs-btn-ghost bs-btn-sm" style="color:var(--danger-text)" data-void="${c.id}">إلغاء</button>` : ''}</div>`];
+        }), 'لا توجد عقود بعد.')}`);
+      $$('[data-copy]', box).forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(`${site}/sign.html?t=${b.dataset.copy}`); ui.toast('اتنسخ الرابط.'); } catch (e) { prompt('انسخ الرابط:', `${site}/sign.html?t=${b.dataset.copy}`); } }));
+      $$('[data-void]', box).forEach((b) => (b.onclick = async () => { if (!confirm('إلغاء العقد ده؟ الرابط هيبطل يشتغل.')) return; try { await sb.update('contract_invites', { id: 'eq.' + b.dataset.void }, { status: 'void' }); ui.toast('اتلغى العقد.'); draw(); } catch (e) { ui.toast(arErr(e), 'err'); } }));
+      $('#lc-f', box).onsubmit = async (e) => {
+        e.preventDefault();
+        const v = (id) => $('#' + id, box).value.trim(), msg = $('#lc-msg', box), d = (x) => x ? x.split('-').reverse().join('/') : '';
+        if (!v('lc-email') || !v('lc-course')) { msg.className = 'bx-formmsg err'; msg.textContent = 'اكتب بريد المحاضر واسم الدورة.'; return; }
+        const btn = $('[type=submit]', box); btn.disabled = true;
+        try {
+          await sb.rpc('admin_create_contract_invite', { p_email: v('lc-email'), p_send: true, p_fields: { name: v('lc-name'), phone: v('lc-phone'), course: v('lc-course'), sessions: v('lc-sessions'), hours: v('lc-hours'), start: d(v('lc-start')), end: d(v('lc-end')), marketing: d(v('lc-mkt')), fee: v('lc-fee') } });
+          ui.toast('اتبعت رابط التوقيع للمحاضر.'); await draw();
+        } catch (x) { btn.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = /bad email/.test(x.message) ? 'البريد الإلكتروني غير صحيح.' : arErr(x); }
+      };
+    };
+    await draw();
+  }
+
   window.contractsAdmin = async function (main, isAdmin) {
     if (window.loadFounderSig) await window.loadFounderSig();
+    // the public signing page (sign.html) shows the founder's signature from a copy kept in the database
+    if (isAdmin && window.__founderSig && !sessionStorage.getItem('bx-fsig')) sb.rpc('admin_set_founder_signature', { p_png: window.__founderSig }).then(() => sessionStorage.setItem('bx-fsig', '1')).catch(() => {});
     const [list, tpls] = await Promise.all([
       sb.get('contracts', { select: 'id,signer_name,signer_email,course_title,version,signed_at,ip,pdf_path,status,proposal_id,id_type,id_number,id_front_path,id_back_path,id_check,id_status', order: 'signed_at.desc', limit: 500 }).catch(() => []),
       sb.get('contract_templates', { select: '*', kind: 'eq.instructor_recorded', order: 'version.desc' }).catch(() => []),
@@ -57,6 +104,7 @@
       $$('[data-idv]', main).forEach((b) => (b.onclick = () => idReview(list.find((c) => c.id === b.dataset.idv), isAdmin, () => { $('#k-q', main).dispatchEvent(new Event('input')); })));
     };
     wire();
+    if (isAdmin) await liveContracts(main);
     $('#k-q', main).oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $('#k-list', main).innerHTML = rows(list.filter((c) => !q || `${c.signer_name} ${c.signer_email} ${c.course_title}`.toLowerCase().includes(q)), true); wire(); };
     if (isAdmin && cur) {
       $('#k-prev', main).onclick = () => ui.modal(`<div class="kc-box" style="max-height:70vh">${window.contractDoc({ title: $('#k-title', main).value, body: $('#k-body', main).value, version: cur.version + 1 })}</div><div class="bx-modal-actions"><button class="bs-btn bs-btn-ghost" data-x>إغلاق</button></div>`, (m, close) => { $('[data-x]', m).onclick = close; });

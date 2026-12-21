@@ -6,11 +6,12 @@
   const iso = (t) => String(t).replace(/(\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+Z?)?|[\w.+-]+@[\w-]+\.[\w.]+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{12,}|\d+\.\d+\.\d+\.\d+)/gi, '\u2066$1\u2069');
   const fmt = (d) => new Date(d).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  const HEAD = (l) => /^\d+\)\s/.test(l) || /^التمهيد$/.test(l);
+  const HEAD = (l) => /^\d+\)\s/.test(l) || /^(التمهيد|تمهيد)$/.test(l) || /^البند\s/.test(l);
+  const PARTY = /^(الطرف|الكورس|الدورة|تاريخ|أولًا:|ثانيًا:)/;
   // body text → paragraphs; "1) …" lines become clause headings
   function bodyHTML(text) {
     return String(text || '').trim().split(/\n/).map((l) => l.trim()).filter(Boolean).map((l, i) =>
-      i === 0 ? `<h1>${esc(iso(l))}</h1>` : HEAD(l) ? `<h3>${esc(iso(l))}</h3>` : /^(الطرف|الكورس|الدورة|تاريخ)/.test(l) ? `<p class="kc-party">${esc(iso(l))}</p>` : `<p>${esc(iso(l))}</p>`).join('');
+      i === 0 ? `<h1>${esc(iso(l))}</h1>` : HEAD(l) ? `<h3>${esc(iso(l))}</h3>` : PARTY.test(l) ? `<p class="kc-party">${esc(iso(l))}</p>` : `<p>${esc(iso(l))}</p>`).join('');
   }
 
   window.FOUNDER = { name: 'عبده مصطفى', role: 'المؤسس' };
@@ -80,7 +81,7 @@
     String(c.body || '').trim().split(/\n/).map((l) => l.trim()).filter(Boolean).forEach((l, i) => {
       if (i === 0) para(l, { size: 17, weight: 700, color: '#010232', gap: 4 });
       else if (HEAD(l)) { y += 8 * K; para(l, { size: 14, weight: 700, color: '#010232', gap: 2, indent: 12, bar: true }); }
-      else if (/^(الطرف|الكورس|الدورة|تاريخ)/.test(l)) para(l, { size: 13, weight: 600, color: '#010232', gap: 2 });
+      else if (PARTY.test(l)) para(l, { size: 13, weight: 600, color: '#010232', gap: 2 });
       else para(l, { size: 12.5, gap: 4 });
     });
     // signatures
