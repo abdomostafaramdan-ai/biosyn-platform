@@ -49,9 +49,9 @@
           <div class="bx-field"><label for="lc-email">بريد المحاضر *</label><input id="lc-email" class="bx-input" type="email" dir="ltr" required></div>
           <div class="bx-field"><label for="lc-name">اسم المحاضر</label><input id="lc-name" class="bx-input" maxlength="120"></div>
           <div class="bx-field"><label for="lc-phone">هاتف المحاضر</label><input id="lc-phone" class="bx-input" dir="ltr" maxlength="20"></div>
-          <div class="bx-field"><label for="lc-course">اسم الدورة *</label><input id="lc-course" class="bx-input" maxlength="160" required></div>
-          <div class="bx-field"><label for="lc-sessions">عدد الجلسات</label><input id="lc-sessions" class="bx-input" inputmode="numeric" maxlength="4"></div>
-          <div class="bx-field"><label for="lc-hours">مدة الجلسة (ساعة)</label><input id="lc-hours" class="bx-input" inputmode="decimal" maxlength="4"></div>
+          <div class="bx-field"><label for="lc-course">اسم الدورة (اختياري)</label><input id="lc-course" class="bx-input" maxlength="160" placeholder="أو يكتبه المحاضر"></div>
+          <div class="bx-field"><label for="lc-sessions">عدد الجلسات (اختياري)</label><input id="lc-sessions" class="bx-input" inputmode="numeric" maxlength="4"></div>
+          <div class="bx-field"><label for="lc-hours">مدة الجلسة بالساعة (اختياري)</label><input id="lc-hours" class="bx-input" inputmode="decimal" maxlength="4"></div>
                                         <div class="bx-field"><label for="lc-fee">الأجر (جنيه)</label><input id="lc-fee" class="bx-input" inputmode="numeric" value="12000"></div>
           <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="bs-btn bs-btn-primary" type="submit">إنشاء العقد وإرسال الرابط</button><span class="bx-formmsg" id="lc-msg" aria-live="polite"></span></div>
         </form>
@@ -96,7 +96,7 @@
       $('#lc-f', box).onsubmit = async (e) => {
         e.preventDefault();
         const v = (id) => $('#' + id, box).value.trim(), msg = $('#lc-msg', box), d = (x) => x ? x.split('-').reverse().join('/') : '';
-        if (!v('lc-email') || !v('lc-course')) { msg.className = 'bx-formmsg err'; msg.textContent = 'اكتب بريد المحاضر واسم الدورة.'; return; }
+        if (!v('lc-email')) { msg.className = 'bx-formmsg err'; msg.textContent = 'اكتب بريد المحاضر.'; return; }
         const btn = $('[type=submit]', box); btn.disabled = true;
         try {
           await sb.rpc('admin_create_contract_invite', { p_email: v('lc-email'), p_send: true, p_fields: { name: v('lc-name'), phone: v('lc-phone'), course: v('lc-course'), sessions: v('lc-sessions'), hours: v('lc-hours'), fee: v('lc-fee') } });

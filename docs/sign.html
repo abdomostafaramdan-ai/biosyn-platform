@@ -64,6 +64,7 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     'invalid passport number': 'رقم جواز السفر غير صحيح.',
     'address required': 'اكتب عنوانك.', 'nationality required': 'اكتب جنسيتك.', 'phone required': 'اكتب رقم هاتفك.',
     'upload your id card': 'ارفع صورتي المستند (الوجه والظهر) مرة أخرى.', 'upload': 'تعذّر رفع الصور. تحقق من اتصالك وحاول مرة أخرى.',
+    'course required': 'اكتب اسم الدورة في البند الثاني.', 'sessions required': 'اكتب عدد الجلسات في البند الثاني.', 'hours required': 'اكتب مدة الجلسة بالساعات في البند الثاني.',
     'draw your signature': 'ارسم توقيعك بشكل أوضح في المساحة المخصصة.',
     'contract changed': 'تم تحديث نص العقد. حدّث الصفحة ووقّع مرة أخرى.',
     'link expired': 'انتهت صلاحية الرابط. تواصل معنا لإرسال رابط جديد.', 'invalid link': 'هذا الرابط لم يعد صالحًا.',
@@ -111,7 +112,7 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
       <div id="sg-doc">${window.contractDoc(K)}</div>
       <form class="sg-card" id="sg-form" novalidate>
         <h2>بياناتك والتوقيع</h2>
-        <p class="sg-hint">✍️ اضغط على الخانات المظللة في صدر العقد (البند «ثانيًا») واكتب فيها اسمك وجنسيتك ورقم بطاقتك وعنوانك ورقم الواتساب. <small id="f-id-h"></small></p>
+        <p class="sg-hint">✍️ اضغط على الخانات المظللة في العقد واكتب فيها: اسمك وجنسيتك ورقم بطاقتك وعنوانك ورقم الواتساب (في البند «ثانيًا»)، واسم الدورة وعدد الجلسات ومدة كل جلسة (في البند الثاني). <small id="f-id-h"></small></p>
         <p> وبالضغط على «توقيع العقد» يصبح توقيعك ملزمًا لك، وتصلك نسخة على بريدك <span dir="ltr">${esc(K.email)}</span>.</p>
         <div class="sg-grid">
           <div class="sg-f full"><label>نوع إثبات الشخصية *</label><div class="sg-radio" role="radiogroup"><label><input type="radio" name="f-idt" value="national_id" checked> بطاقة رقم قومي مصرية</label><label><input type="radio" name="f-idt" value="passport"> جواز سفر (لغير المصريين)</label></div></div>
@@ -131,6 +132,14 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     // the second party's details are typed straight into the contract's own line
     const party = [...$('#sg-doc').querySelectorAll('p')].find((x) => x.textContent.trim().startsWith('ثانيًا'));
     if (party) party.innerHTML = `ثانيًا: السيد/ة <input id="f-name" class="sg-inl w-name" autocomplete="name" maxlength="100" placeholder="اكتب اسمك الكامل" value="${esc(K.name || '')}" aria-label="الاسم الكامل">، الجنسية: <input id="f-nat" class="sg-inl w-nat" maxlength="40" value="مصري" aria-label="الجنسية">، <span id="f-id-l">الرقم القومي</span>: <input id="f-id" class="sg-inl w-id" dir="ltr" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="14 رقمًا" aria-label="رقم البطاقة">، المقيم في <input id="f-addr" class="sg-inl w-addr" maxlength="200" autocomplete="street-address" placeholder="المحافظة، المدينة، الشارع" aria-label="العنوان">، هاتف/واتساب: <input id="f-phone" class="sg-inl w-phone" dir="ltr" inputmode="tel" maxlength="20" placeholder="01xxxxxxxxx" value="${esc(K.phone || '')}" aria-label="رقم الواتساب">، البريد الإلكتروني: <bdi>${esc(K.email)}</bdi>. (طرف ثانٍ)`;
+    // clause 2: course name, number of sessions and hours per session, typed by the instructor (pre-filled if we know them)
+    const obj = [...$('#sg-doc').querySelectorAll('p')].find((x) => x.textContent.trim().startsWith('يلتزم الطرف الثاني بتقديم دورة'));
+    if (obj) obj.innerHTML = `يلتزم الطرف الثاني بتقديم دورة «<input id="f-course" class="sg-inl w-name" maxlength="160" placeholder="اكتب اسم الدورة" value="${esc(K.course || '')}" aria-label="اسم الدورة">» لعملاء الطرف الأول، في عدد <input id="f-sessions" class="sg-inl w-nat" dir="ltr" inputmode="numeric" maxlength="3" placeholder="مثال: 8" value="${esc(K.sessions || '')}" aria-label="عدد الجلسات"> جلسات مباشرة عبر الإنترنت، مدة كل منها <input id="f-hours" class="sg-inl w-nat" dir="ltr" inputmode="decimal" maxlength="5" placeholder="مثال: 2" value="${esc(K.hours || '')}" aria-label="عدد الساعات"> ساعة، وفقًا للمواعيد والمنهج اللذين يتفق عليهما الطرفان كتابيًا، ويُعتبر المنهج ملحقًا بهذا العقد.`;
+    const num = (el, dec) => el && el.addEventListener('input', () => {
+      const v = el.value.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g, '.').replace(dec ? /[^0-9.]/g : /\D/g, '');
+      if (v !== el.value) el.value = v;
+    });
+    num($('#f-sessions'), false); num($('#f-hours'), true);
     const bad = (sel, msg) => { const el = $(sel); if (el) { el.classList.add('bad'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => el.focus({ preventScroll: true }), 300); el.addEventListener('input', () => el.classList.remove('bad'), { once: true }); } say(msg, 'err'); };
     const pad = window.signaturePad($('#f-pad'));
     $('#f-clear').onclick = () => pad.clear();
@@ -148,7 +157,8 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     const say = (t, k) => { const m = $('#f-msg'); m.className = 'sg-msg' + (k ? ' ' + k : ''); m.textContent = t || ''; };
     const idType = () => (document.querySelector('input[name="f-idt"]:checked') || {}).value || 'national_id';
     const vals = () => ({ p_name: $('#f-name').value.trim().replace(/\s+/g, ' ') || null, p_nationality: $('#f-nat').value.trim() || null, p_id_type: idType(),
-      p_id_number: $('#f-id').value.trim() || null, p_address: $('#f-addr').value.trim() || null, p_phone: $('#f-phone').value.trim() || null });
+      p_id_number: $('#f-id').value.trim() || null, p_address: $('#f-addr').value.trim() || null, p_phone: $('#f-phone').value.trim() || null,
+      p_course: ($('#f-course') && $('#f-course').value.trim()) || null, p_sessions: ($('#f-sessions') && $('#f-sessions').value.trim()) || null, p_hours: ($('#f-hours') && $('#f-hours').value.trim()) || null });
     const refresh = () => {};
     document.querySelectorAll('input[name="f-idt"]').forEach((r) => (r.onchange = () => {
       const p = idType() === 'passport';
@@ -168,6 +178,9 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     $('#sg-form').onsubmit = async (e) => {
       e.preventDefault();
       const v = vals();
+      if ($('#f-course') && (!v.p_course || v.p_course.length < 2)) return bad('#f-course', 'اكتب اسم الدورة في البند الثاني.');
+      if ($('#f-sessions') && !/^\d{1,3}$/.test(v.p_sessions || '')) return bad('#f-sessions', 'اكتب عدد الجلسات في البند الثاني.');
+      if ($('#f-hours') && !/^\d{1,2}(\.\d{1,2})?$/.test(v.p_hours || '')) return bad('#f-hours', 'اكتب مدة الجلسة بالساعات في البند الثاني.');
       if (!v.p_name || v.p_name.split(' ').length < 3) return bad('#f-name', 'اكتب اسمك الكامل كما في البطاقة (ثلاثي على الأقل) في صدر العقد.');
       if (!v.p_nationality) return bad('#f-nat', 'اكتب جنسيتك في صدر العقد.');
       if (v.p_id_type === 'national_id' ? !/^\d{14}$/.test(v.p_id_number || '') : !/^[A-Z0-9]{6,15}$/.test(v.p_id_number || '')) return bad('#f-id', v.p_id_type === 'national_id' ? 'اكتب الرقم القومي (14 رقمًا).' : 'اكتب رقم جواز السفر.');
