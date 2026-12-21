@@ -23,6 +23,12 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
 .sg-f small{color:#5d6088;font-size:12px}
 .sg-radio{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
 .sg-pad{border:1.5px dashed #b9bdd6}
+.sg-inl{font:inherit;color:#010232;font-weight:700;background:#f3fbd9;border:0;border-bottom:2px dashed #7c8a2a;border-radius:4px 4px 0 0;padding:1px 6px;margin:0 2px;min-width:9ch;max-width:100%;field-sizing:content;outline:none;transition:background .15s}
+.sg-inl:focus{background:#e4f7a8;border-bottom-color:#010232;border-bottom-style:solid}
+.sg-inl::placeholder{color:#8b8f6a;font-weight:400}
+.sg-inl.bad{background:#fde8e8;border-bottom-color:#b42318}
+.sg-inl.w-name{min-width:22ch}.sg-inl.w-addr{min-width:26ch}.sg-inl.w-id{min-width:15ch}.sg-inl.w-phone{min-width:12ch}.sg-inl.w-nat{min-width:7ch}
+.sg-hint{background:#f3fbd9;border:1px solid #d8ef94;border-radius:10px;padding:10px 14px;font-size:14px;color:#3a4a06}
 .sg-ids{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.sg-ids{grid-template-columns:1fr}}
 .sg-idf{position:relative;display:grid;place-items:center;min-height:150px;border:1.5px dashed #b9bdd6;border-radius:12px;background:#fafbff;cursor:pointer;text-align:center;padding:12px;overflow:hidden}
@@ -91,14 +97,10 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
       <div id="sg-doc">${window.contractDoc(K)}</div>
       <form class="sg-card" id="sg-form" novalidate>
         <h2>بياناتك والتوقيع</h2>
-        <p>تظهر البيانات في صدر العقد فور كتابتها. وبالضغط على «توقيع العقد» يصبح توقيعك ملزمًا لك، وتصلك نسخة على بريدك <span dir="ltr">${esc(K.email)}</span>.</p>
+        <p class="sg-hint">✍️ اضغط على الخانات المظللة في صدر العقد (البند «ثانيًا») واكتب فيها اسمك وجنسيتك ورقم بطاقتك وعنوانك ورقم الواتساب. <small id="f-id-h"></small></p>
+        <p> وبالضغط على «توقيع العقد» يصبح توقيعك ملزمًا لك، وتصلك نسخة على بريدك <span dir="ltr">${esc(K.email)}</span>.</p>
         <div class="sg-grid">
-          <div class="sg-f full"><label for="f-name">الاسم الكامل كما في البطاقة *</label><input id="f-name" autocomplete="name" maxlength="100" value="${esc(K.name || '')}" placeholder="الاسم رباعي"></div>
-          <div class="sg-f"><label for="f-nat">الجنسية *</label><input id="f-nat" maxlength="40" value="مصري"></div>
-          <div class="sg-f"><label for="f-phone">رقم الهاتف / واتساب *</label><input id="f-phone" dir="ltr" inputmode="tel" maxlength="20" value="${esc(K.phone || '')}" placeholder="01xxxxxxxxx"></div>
           <div class="sg-f full"><label>نوع إثبات الشخصية *</label><div class="sg-radio" role="radiogroup"><label><input type="radio" name="f-idt" value="national_id" checked> بطاقة رقم قومي مصرية</label><label><input type="radio" name="f-idt" value="passport"> جواز سفر (لغير المصريين)</label></div></div>
-          <div class="sg-f"><label for="f-id" id="f-id-l">الرقم القومي (14 رقمًا) *</label><input id="f-id" dir="ltr" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="29901011234567"><small id="f-id-h"></small></div>
-          <div class="sg-f"><label for="f-addr">العنوان *</label><input id="f-addr" maxlength="200" autocomplete="street-address" placeholder="المحافظة، المدينة، الشارع"></div>
           <div class="sg-f full"><label id="f-idph-l">صورة البطاقة (الوجه والظهر) *</label>
             <div class="sg-ids">
               <label class="sg-idf"><input type="file" accept="image/*" id="f-front" hidden><span><b data-side>وجه البطاقة</b><small>اضغط للرفع أو التصوير</small></span><img alt="" hidden></label>
@@ -112,6 +114,10 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
         <button type="submit" class="sg-btn" style="font-size:16px;padding:14px 22px">توقيع العقد</button>
       </form>`;
     acts.innerHTML = '';
+    // the second party's details are typed straight into the contract's own line
+    const party = [...$('#sg-doc').querySelectorAll('p')].find((x) => x.textContent.trim().startsWith('ثانيًا'));
+    if (party) party.innerHTML = `ثانيًا: السيد/ة <input id="f-name" class="sg-inl w-name" autocomplete="name" maxlength="100" placeholder="اكتب اسمك الكامل" value="${esc(K.name || '')}" aria-label="الاسم الكامل">، الجنسية: <input id="f-nat" class="sg-inl w-nat" maxlength="40" value="مصري" aria-label="الجنسية">، <span id="f-id-l">الرقم القومي</span>: <input id="f-id" class="sg-inl w-id" dir="ltr" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="14 رقمًا" aria-label="رقم البطاقة">، المقيم في <input id="f-addr" class="sg-inl w-addr" maxlength="200" autocomplete="street-address" placeholder="المحافظة، المدينة، الشارع" aria-label="العنوان">، هاتف/واتساب: <input id="f-phone" class="sg-inl w-phone" dir="ltr" inputmode="tel" maxlength="20" placeholder="01xxxxxxxxx" value="${esc(K.phone || '')}" aria-label="رقم الواتساب">، البريد الإلكتروني: <bdi>${esc(K.email)}</bdi>. (طرف ثانٍ)`;
+    const bad = (sel, msg) => { const el = $(sel); if (el) { el.classList.add('bad'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => el.focus({ preventScroll: true }), 300); el.addEventListener('input', () => el.classList.remove('bad'), { once: true }); } say(msg, 'err'); };
     const pad = window.signaturePad($('#f-pad'));
     $('#f-clear').onclick = () => pad.clear();
     const ID = { front: null, back: null };
@@ -129,16 +135,11 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     const idType = () => (document.querySelector('input[name="f-idt"]:checked') || {}).value || 'national_id';
     const vals = () => ({ p_name: $('#f-name').value.trim().replace(/\s+/g, ' ') || null, p_nationality: $('#f-nat').value.trim() || null, p_id_type: idType(),
       p_id_number: $('#f-id').value.trim() || null, p_address: $('#f-addr').value.trim() || null, p_phone: $('#f-phone').value.trim() || null });
-    let t = null, seq = 0;
-    const refresh = () => { clearTimeout(t); t = setTimeout(async () => {
-      const n = ++seq;
-      try { const r = await view(vals()); if (n === seq && r && r.state === 'open') { K = r; $('#sg-doc').innerHTML = window.contractDoc(K); } } catch (x) { /* keep the last preview */ }
-    }, 500); };
-    ['#f-name', '#f-nat', '#f-phone', '#f-addr'].forEach((s) => $(s).addEventListener('input', refresh));
+    const refresh = () => {};
     document.querySelectorAll('input[name="f-idt"]').forEach((r) => (r.onchange = () => {
       const p = idType() === 'passport';
-      $('#f-id-l').textContent = p ? 'رقم جواز السفر *' : 'الرقم القومي (14 رقمًا) *';
-      $('#f-id').inputMode = p ? 'text' : 'numeric'; $('#f-id').placeholder = p ? 'A12345678' : '29901011234567';
+      $('#f-id-l').textContent = p ? 'رقم جواز السفر' : 'الرقم القومي';
+      $('#f-id').inputMode = p ? 'text' : 'numeric'; $('#f-id').placeholder = p ? 'رقم الجواز' : '14 رقمًا';
       $('#f-idph-l').textContent = p ? 'صورة جواز السفر (صفحة البيانات والصفحة المقابلة) *' : 'صورة البطاقة (الوجه والظهر) *';
       const sides = document.querySelectorAll('[data-side]'); sides[0].textContent = p ? 'صفحة بيانات الجواز' : 'وجه البطاقة'; sides[1].textContent = p ? 'الصفحة المقابلة' : 'ظهر البطاقة';
       $('#f-id').dispatchEvent(new Event('input'));
@@ -153,18 +154,18 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     $('#sg-form').onsubmit = async (e) => {
       e.preventDefault();
       const v = vals();
-      if (!v.p_name || v.p_name.split(' ').length < 3) return say('اكتب اسمك الكامل كما في البطاقة (ثلاثي على الأقل).', 'err');
-      if (!v.p_nationality) return say('اكتب جنسيتك.', 'err');
-      if (!v.p_phone || v.p_phone.replace(/\D/g, '').length < 8) return say('اكتب رقم هاتفك.', 'err');
-      if (v.p_id_type === 'national_id' ? !/^\d{14}$/.test(v.p_id_number || '') : !/^[A-Z0-9]{6,15}$/.test(v.p_id_number || '')) return say(v.p_id_type === 'national_id' ? 'اكتب الرقم القومي (14 رقمًا).' : 'اكتب رقم جواز السفر.', 'err');
-      if (!v.p_address || v.p_address.length < 5) return say('اكتب عنوانك.', 'err');
+      if (!v.p_name || v.p_name.split(' ').length < 3) return bad('#f-name', 'اكتب اسمك الكامل كما في البطاقة (ثلاثي على الأقل) في صدر العقد.');
+      if (!v.p_nationality) return bad('#f-nat', 'اكتب جنسيتك في صدر العقد.');
+      if (v.p_id_type === 'national_id' ? !/^\d{14}$/.test(v.p_id_number || '') : !/^[A-Z0-9]{6,15}$/.test(v.p_id_number || '')) return bad('#f-id', v.p_id_type === 'national_id' ? 'اكتب الرقم القومي (14 رقمًا).' : 'اكتب رقم جواز السفر.');
+      if (!v.p_address || v.p_address.length < 5) return bad('#f-addr', 'اكتب عنوانك في صدر العقد.');
+      if (!v.p_phone || v.p_phone.replace(/\D/g, '').length < 8) return bad('#f-phone', 'اكتب رقم الواتساب في صدر العقد.');
       if (!ID.front || !ID.back) return say(v.p_id_type === 'passport' ? 'ارفع صورتي جواز السفر.' : 'ارفع صورتي البطاقة (الوجه والظهر).', 'err');
       if (pad.isEmpty()) return say('ارسم توقيعك في المساحة المخصصة.', 'err');
       if (!$('#f-ok').checked) return say('يجب الموافقة على بنود العقد قبل التوقيع.', 'err');
       const b = $('button[type=submit]', e.target); b.disabled = true; say('جارٍ تجهيز العقد…');
       try {
         const r = await view(v); if (!r || r.state !== 'open') throw new Error(r && r.state === 'expired' ? 'link expired' : 'invalid link');
-        K = r; $('#sg-doc').innerHTML = window.contractDoc(K);
+        K = r;
         say('جارٍ رفع صور المستند…');
         const stamp = Date.now(), up = (k) => sb.storage.upload('id-cards', `invites/${token}/${k}-${stamp}.jpg`, new File([ID[k].blob], k + '.jpg', { type: 'image/jpeg' }));
         const [pf, pb] = await Promise.all([up('front'), up('back')]);
