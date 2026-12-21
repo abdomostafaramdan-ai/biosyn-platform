@@ -43,8 +43,8 @@
     const site = location.origin, LBL = { sent: ['بانتظار التوقيع', 'warn'], signed: ['موقّع', 'ok'], void: ['ملغي', 'mute'] };
     const box = document.createElement('div'); main.prepend(box);
     const draw = async () => {
-      const list = await sb.get('contract_invites', { select: 'id,token,email,fields,status,created_at,expires_at,viewed_at,signer_name,id_type,id_number,id_front_path,id_back_path,nationality,address,phone,signed_at,ip', order: 'created_at.desc', limit: 200 }).catch(() => []);
-      box.innerHTML = D.panel('عقود الكورسات التفاعلية (توقيع إلكتروني)', `<p class="bx-hint" style="margin-top:0">املأ بيانات الدورة وبريد المحاضر، فيصله رابط خاص يفتح فيه العقد ويكمل بياناته ويوقّع إلكترونيًا من غير حساب. بعد التوقيع يصلك إشعار، وتصله نسخة على بريده.</p>
+      const list = await sb.get('contract_invites', { select: 'id,token,email,fields,status,created_at,expires_at,viewed_at,signer_name,id_type,id_number,id_front_path,id_back_path,nationality,address,phone,signed_at,ip,completed_at', order: 'created_at.desc', limit: 200 }).catch(() => []);
+      box.innerHTML = D.panel('عقود الكورسات التفاعلية (توقيع إلكتروني)', `<p class="bx-hint" style="margin-top:0">املأ بيانات الدورة وبريد المحاضر، فيصله رابط خاص يفتح فيه العقد ويكمل بياناته ويوقّع إلكترونيًا من غير حساب. بعد ما يوقّع يصلك إشعار، فتحدد هنا تاريخ بداية العقد ونهايته بزر «إكمال العقد»، وتوصله النسخة النهائية على بريده.</p>
         <form id="lc-f" class="bx-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px">
           <div class="bx-field"><label for="lc-email">بريد المحاضر *</label><input id="lc-email" class="bx-input" type="email" dir="ltr" required></div>
           <div class="bx-field"><label for="lc-name">اسم المحاضر</label><input id="lc-name" class="bx-input" maxlength="120"></div>
@@ -52,19 +52,16 @@
           <div class="bx-field"><label for="lc-course">اسم الدورة *</label><input id="lc-course" class="bx-input" maxlength="160" required></div>
           <div class="bx-field"><label for="lc-sessions">عدد الجلسات</label><input id="lc-sessions" class="bx-input" inputmode="numeric" maxlength="4"></div>
           <div class="bx-field"><label for="lc-hours">مدة الجلسة (ساعة)</label><input id="lc-hours" class="bx-input" inputmode="decimal" maxlength="4"></div>
-          <div class="bx-field"><label for="lc-start">بداية العقد</label><input id="lc-start" class="bx-input" type="date"></div>
-          <div class="bx-field"><label for="lc-end">نهاية العقد</label><input id="lc-end" class="bx-input" type="date"></div>
-          <div class="bx-field"><label for="lc-mkt">بداية التسويق</label><input id="lc-mkt" class="bx-input" type="date"></div>
-          <div class="bx-field"><label for="lc-fee">الأجر (جنيه)</label><input id="lc-fee" class="bx-input" inputmode="numeric" value="12000"></div>
+                                        <div class="bx-field"><label for="lc-fee">الأجر (جنيه)</label><input id="lc-fee" class="bx-input" inputmode="numeric" value="12000"></div>
           <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="bs-btn bs-btn-primary" type="submit">إنشاء العقد وإرسال الرابط</button><span class="bx-formmsg" id="lc-msg" aria-live="polite"></span></div>
         </form>
         ${D.table(['المحاضر', 'الدورة', 'الحالة', 'التاريخ', ''], list.map((c) => {
           const [t, k] = LBL[c.status] || [c.status, 'mute'], f = c.fields || {};
-          const st = c.status === 'sent' && new Date(c.expires_at) < new Date() ? ['انتهت صلاحية الرابط', 'danger'] : [t, k];
+          const st = c.status === 'sent' && new Date(c.expires_at) < new Date() ? ['انتهت صلاحية الرابط', 'danger'] : c.status === 'signed' ? (c.completed_at ? ['نهائي ✓', 'ok'] : ['موقّع · بانتظار التواريخ', 'warn']) : [t, k];
           return [`<b>${esc(c.signer_name || f.name || '—')}</b><br><small class="bx-hint" dir="ltr">${esc(c.email)}</small>`, esc(f.course || ''),
             `<span class="bx-st bx-st-${st[1]}">${st[0]}</span>${c.status === 'sent' ? `<br><small class="bx-hint">${c.viewed_at ? 'فتح الرابط ' + D.dateTime(c.viewed_at) : 'لم يفتح الرابط بعد'}</small>` : ''}`,
             c.signed_at ? D.dateTime(c.signed_at) : D.date(c.created_at),
-            `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a class="bs-btn bs-btn-secondary bs-btn-sm" href="sign.html?t=${c.token}" target="_blank" rel="noopener">${c.status === 'signed' ? 'عرض العقد' : 'فتح الرابط'}</a>${c.id_front_path ? `<button class="bs-btn bs-btn-ghost bs-btn-sm" data-lid="${c.id}">الهوية</button>` : ''}${c.status === 'sent' ? `<button class="bs-btn bs-btn-ghost bs-btn-sm" data-copy="${c.token}">نسخ الرابط</button><button class="bs-btn bs-btn-ghost bs-btn-sm" style="color:var(--danger-text)" data-void="${c.id}">إلغاء</button>` : ''}</div>`];
+            `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a class="bs-btn bs-btn-secondary bs-btn-sm" href="sign.html?t=${c.token}" target="_blank" rel="noopener">${c.status === 'signed' ? 'عرض العقد' : 'فتح الرابط'}</a>${c.status === 'signed' && !c.completed_at ? `<button class="bs-btn bs-btn-primary bs-btn-sm" data-done="${c.id}">إكمال العقد</button>` : ''}${c.id_front_path ? `<button class="bs-btn bs-btn-ghost bs-btn-sm" data-lid="${c.id}">الهوية</button>` : ''}${c.status === 'sent' ? `<button class="bs-btn bs-btn-ghost bs-btn-sm" data-copy="${c.token}">نسخ الرابط</button><button class="bs-btn bs-btn-ghost bs-btn-sm" style="color:var(--danger-text)" data-void="${c.id}">إلغاء</button>` : ''}</div>`];
         }), 'لا توجد عقود بعد.')}`);
       $$('[data-copy]', box).forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(`${site}/sign.html?t=${b.dataset.copy}`); ui.toast('اتنسخ الرابط.'); } catch (e) { prompt('انسخ الرابط:', `${site}/sign.html?t=${b.dataset.copy}`); } }));
       $$('[data-lid]', box).forEach((b) => (b.onclick = async () => {
@@ -74,6 +71,22 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><a href="${f}" target="_blank" rel="noopener"><img src="${f}" alt="الوجه" style="width:100%;border-radius:8px"></a><a href="${k}" target="_blank" rel="noopener"><img src="${k}" alt="الظهر" style="width:100%;border-radius:8px"></a></div>
           <div class="bx-modal-actions"><button class="bs-btn bs-btn-ghost" data-x>إغلاق</button></div>`, (m, close) => { $('[data-x]', m).onclick = close; });
       }));
+      $$('[data-done]', box).forEach((b) => (b.onclick = () => {
+        const c = list.find((x) => x.id === b.dataset.done), d = (x) => x ? x.split('-').reverse().join('/') : '';
+        ui.modal(`<h3>إكمال عقد ${esc(c.signer_name || '')}</h3><p class="bx-hint" style="margin-top:0">حدّد تاريخ بداية العقد ونهايته. هيتضافوا للعقد، ويوصل للمحاضر إيميل بالنسخة النهائية. النسخة اللي وقّع عليها بتفضل محفوظة زي ما هي.</p>
+          <div class="bx-field"><label for="cd-s">بداية العقد</label><input id="cd-s" class="bx-input" type="date"></div><div class="bx-field"><label for="cd-e">نهاية العقد</label><input id="cd-e" class="bx-input" type="date"></div>
+          <div class="bx-formmsg" aria-live="polite"></div><div class="bx-modal-actions"><button class="bs-btn bs-btn-primary" data-go>حفظ وإرسال النسخة النهائية</button><button class="bs-btn bs-btn-ghost" data-x>إلغاء</button></div>`, (m, close) => {
+          $('[data-x]', m).onclick = close;
+          $('[data-go]', m).onclick = async (ev) => {
+            const st = $('#cd-s', m).value, en = $('#cd-e', m).value, say = $('.bx-formmsg', m);
+            if (!st || !en) { say.className = 'bx-formmsg err'; say.textContent = 'حدّد التاريخين.'; return; }
+            if (en < st) { say.className = 'bx-formmsg err'; say.textContent = 'تاريخ النهاية لازم يكون بعد البداية.'; return; }
+            ev.target.disabled = true;
+            try { await sb.rpc('admin_complete_contract_invite', { p_id: c.id, p_start: d(st), p_end: d(en) }); close(); ui.toast('اتبعتت النسخة النهائية للمحاضر.'); draw(); }
+            catch (x) { ev.target.disabled = false; say.className = 'bx-formmsg err'; say.textContent = arErr(x); }
+          };
+        });
+      }));
       $$('[data-void]', box).forEach((b) => (b.onclick = async () => { if (!confirm('إلغاء العقد ده؟ الرابط هيبطل يشتغل.')) return; try { await sb.update('contract_invites', { id: 'eq.' + b.dataset.void }, { status: 'void' }); ui.toast('اتلغى العقد.'); draw(); } catch (e) { ui.toast(arErr(e), 'err'); } }));
       $('#lc-f', box).onsubmit = async (e) => {
         e.preventDefault();
@@ -81,7 +94,7 @@
         if (!v('lc-email') || !v('lc-course')) { msg.className = 'bx-formmsg err'; msg.textContent = 'اكتب بريد المحاضر واسم الدورة.'; return; }
         const btn = $('[type=submit]', box); btn.disabled = true;
         try {
-          await sb.rpc('admin_create_contract_invite', { p_email: v('lc-email'), p_send: true, p_fields: { name: v('lc-name'), phone: v('lc-phone'), course: v('lc-course'), sessions: v('lc-sessions'), hours: v('lc-hours'), start: d(v('lc-start')), end: d(v('lc-end')), marketing: d(v('lc-mkt')), fee: v('lc-fee') } });
+          await sb.rpc('admin_create_contract_invite', { p_email: v('lc-email'), p_send: true, p_fields: { name: v('lc-name'), phone: v('lc-phone'), course: v('lc-course'), sessions: v('lc-sessions'), hours: v('lc-hours'), fee: v('lc-fee') } });
           ui.toast('اتبعت رابط التوقيع للمحاضر.'); await draw();
         } catch (x) { btn.disabled = false; msg.className = 'bx-formmsg err'; msg.textContent = /bad email/.test(x.message) ? 'البريد الإلكتروني غير صحيح.' : arErr(x); }
       };
