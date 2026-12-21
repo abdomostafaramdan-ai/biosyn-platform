@@ -70,7 +70,20 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
   };
   const errText = (e) => { const m = String((e && e.message) || e); const k = Object.keys(ERR).find((x) => m.includes(x)); return k ? ERR[k] : 'تعذّر إتمام العملية. حاول مرة أخرى.'; };
 
-  const view = (args) => sb.rpc('contract_invite_view', Object.assign({ p_token: token }, args || {}));
+  // the link works without an account: always call as the public (anon) role, never with a stored, possibly expired, session
+  const C = window.BIOSYN, H = { apikey: C.SUPABASE_KEY, Authorization: 'Bearer ' + C.SUPABASE_KEY };
+  const rpc = async (name, args) => {
+    const r = await fetch(`${C.SUPABASE_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, H), body: JSON.stringify(args || {}) });
+    const d = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((d && (d.message || d.error)) || 'request failed ' + r.status);
+    return d;
+  };
+  const upload = async (path, blob) => {
+    const r = await fetch(`${C.SUPABASE_URL}/storage/v1/object/id-cards/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, H), body: blob });
+    if (!r.ok) throw new Error('upload failed ' + r.status);
+    return path;
+  };
+  const view = (args) => rpc('contract_invite_view', Object.assign({ p_token: token }, args || {}));
 
   async function showSigned(c) {
     window.__founderSig = c.founder_sig || null;
@@ -167,10 +180,10 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
         const r = await view(v); if (!r || r.state !== 'open') throw new Error(r && r.state === 'expired' ? 'link expired' : 'invalid link');
         K = r;
         say('جارٍ رفع صور المستند…');
-        const stamp = Date.now(), up = (k) => sb.storage.upload('id-cards', `invites/${token}/${k}-${stamp}.jpg`, new File([ID[k].blob], k + '.jpg', { type: 'image/jpeg' }));
+        const stamp = Date.now(), up = (k) => upload(`invites/${token}/${k}-${stamp}.jpg`, ID[k].blob);
         const [pf, pb] = await Promise.all([up('front'), up('back')]);
         say('جارٍ التوقيع…');
-        await sb.rpc('contract_invite_sign', Object.assign({ p_token: token, p_sha256: K.sha256, p_signature: pad.toDataURL(), p_id_front: pf, p_id_back: pb }, v));
+        await rpc('contract_invite_sign', Object.assign({ p_token: token, p_sha256: K.sha256, p_signature: pad.toDataURL(), p_id_front: pf, p_id_back: pb }, v));
         const c = await view(); window.scrollTo(0, 0); await showSigned(c);
       } catch (x) { b.disabled = false; say(errText(x), 'err'); }
     };
