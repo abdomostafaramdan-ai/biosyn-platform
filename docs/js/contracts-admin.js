@@ -43,7 +43,7 @@
     const site = location.origin, LBL = { sent: ['بانتظار التوقيع', 'warn'], signed: ['موقّع', 'ok'], void: ['ملغي', 'mute'] };
     const box = document.createElement('div'); main.prepend(box);
     const draw = async () => {
-      const list = await sb.get('contract_invites', { select: 'id,token,email,fields,status,created_at,expires_at,viewed_at,signer_name,id_number,signed_at,ip', order: 'created_at.desc', limit: 200 }).catch(() => []);
+      const list = await sb.get('contract_invites', { select: 'id,token,email,fields,status,created_at,expires_at,viewed_at,signer_name,id_type,id_number,id_front_path,id_back_path,nationality,address,phone,signed_at,ip', order: 'created_at.desc', limit: 200 }).catch(() => []);
       box.innerHTML = D.panel('عقود الكورسات التفاعلية (توقيع إلكتروني)', `<p class="bx-hint" style="margin-top:0">املأ بيانات الدورة وبريد المحاضر، فيصله رابط خاص يفتح فيه العقد ويكمل بياناته ويوقّع إلكترونيًا من غير حساب. بعد التوقيع يصلك إشعار، وتصله نسخة على بريده.</p>
         <form id="lc-f" class="bx-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px">
           <div class="bx-field"><label for="lc-email">بريد المحاضر *</label><input id="lc-email" class="bx-input" type="email" dir="ltr" required></div>
@@ -64,9 +64,16 @@
           return [`<b>${esc(c.signer_name || f.name || '—')}</b><br><small class="bx-hint" dir="ltr">${esc(c.email)}</small>`, esc(f.course || ''),
             `<span class="bx-st bx-st-${st[1]}">${st[0]}</span>${c.status === 'sent' ? `<br><small class="bx-hint">${c.viewed_at ? 'فتح الرابط ' + D.dateTime(c.viewed_at) : 'لم يفتح الرابط بعد'}</small>` : ''}`,
             c.signed_at ? D.dateTime(c.signed_at) : D.date(c.created_at),
-            `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a class="bs-btn bs-btn-secondary bs-btn-sm" href="sign.html?t=${c.token}" target="_blank" rel="noopener">${c.status === 'signed' ? 'عرض العقد' : 'فتح الرابط'}</a>${c.status === 'sent' ? `<button class="bs-btn bs-btn-ghost bs-btn-sm" data-copy="${c.token}">نسخ الرابط</button><button class="bs-btn bs-btn-ghost bs-btn-sm" style="color:var(--danger-text)" data-void="${c.id}">إلغاء</button>` : ''}</div>`];
+            `<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><a class="bs-btn bs-btn-secondary bs-btn-sm" href="sign.html?t=${c.token}" target="_blank" rel="noopener">${c.status === 'signed' ? 'عرض العقد' : 'فتح الرابط'}</a>${c.id_front_path ? `<button class="bs-btn bs-btn-ghost bs-btn-sm" data-lid="${c.id}">الهوية</button>` : ''}${c.status === 'sent' ? `<button class="bs-btn bs-btn-ghost bs-btn-sm" data-copy="${c.token}">نسخ الرابط</button><button class="bs-btn bs-btn-ghost bs-btn-sm" style="color:var(--danger-text)" data-void="${c.id}">إلغاء</button>` : ''}</div>`];
         }), 'لا توجد عقود بعد.')}`);
       $$('[data-copy]', box).forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(`${site}/sign.html?t=${b.dataset.copy}`); ui.toast('اتنسخ الرابط.'); } catch (e) { prompt('انسخ الرابط:', `${site}/sign.html?t=${b.dataset.copy}`); } }));
+      $$('[data-lid]', box).forEach((b) => (b.onclick = async () => {
+        const c = list.find((x) => x.id === b.dataset.lid); let f, k;
+        try { [f, k] = await Promise.all([sb.storage.signedUrl('id-cards', c.id_front_path, 300), sb.storage.signedUrl('id-cards', c.id_back_path, 300)]); } catch (e) { ui.toast(arErr(e), 'err'); return; }
+        ui.modal(`<h3>بيانات ${esc(c.signer_name || '')}</h3><dl class="bx-kv"><dt>${c.id_type === 'passport' ? 'رقم الجواز' : 'الرقم القومي'}</dt><dd dir="ltr">${esc(c.id_number || '')}</dd><dt>الجنسية</dt><dd>${esc(c.nationality || '')}</dd><dt>العنوان</dt><dd>${esc(c.address || '')}</dd><dt>الهاتف</dt><dd dir="ltr">${esc(c.phone || '')}</dd></dl>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><a href="${f}" target="_blank" rel="noopener"><img src="${f}" alt="الوجه" style="width:100%;border-radius:8px"></a><a href="${k}" target="_blank" rel="noopener"><img src="${k}" alt="الظهر" style="width:100%;border-radius:8px"></a></div>
+          <div class="bx-modal-actions"><button class="bs-btn bs-btn-ghost" data-x>إغلاق</button></div>`, (m, close) => { $('[data-x]', m).onclick = close; });
+      }));
       $$('[data-void]', box).forEach((b) => (b.onclick = async () => { if (!confirm('إلغاء العقد ده؟ الرابط هيبطل يشتغل.')) return; try { await sb.update('contract_invites', { id: 'eq.' + b.dataset.void }, { status: 'void' }); ui.toast('اتلغى العقد.'); draw(); } catch (e) { ui.toast(arErr(e), 'err'); } }));
       $('#lc-f', box).onsubmit = async (e) => {
         e.preventDefault();

@@ -23,6 +23,13 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
 .sg-f small{color:#5d6088;font-size:12px}
 .sg-radio{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
 .sg-pad{border:1.5px dashed #b9bdd6}
+.sg-ids{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.sg-ids{grid-template-columns:1fr}}
+.sg-idf{position:relative;display:grid;place-items:center;min-height:150px;border:1.5px dashed #b9bdd6;border-radius:12px;background:#fafbff;cursor:pointer;text-align:center;padding:12px;overflow:hidden}
+.sg-idf:hover,.sg-idf:focus-within{border-color:#010232;background:#fff}
+.sg-idf span{display:grid;gap:4px;font-size:14px;color:#3f4366}.sg-idf b{color:#010232}.sg-idf small{color:#5d6088;font-size:12px}
+.sg-idf img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.sg-idf.done::after{content:'✓ تم الاختيار — اضغط للتغيير';position:absolute;bottom:0;inset-inline:0;background:rgba(1,2,50,.78);color:#fff;font-size:12px;padding:5px}
 .sg-ok{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.8;margin:16px 0}
 .sg-ok input{margin-top:6px;width:18px;height:18px}
 .sg-msg{min-height:22px;font-size:14px;margin:6px 0}.sg-msg.err{color:#b42318}.sg-msg.ok{color:#16794a}
@@ -33,7 +40,7 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
 <meta name="robots" content="noindex,nofollow"></head><body>
 <div class="sg-bar"><b>توقيع العقد إلكترونيًا · Biosyn Eg</b><div id="sg-actions"></div></div>
 <main class="sg-wrap" id="sg"><p class="sg-center">جارٍ تحميل العقد…</p></main>
-<script src="js/config.js?v=2a4e37f1"></script><script src="js/sb.js?v=4fc753ac"></script><script src="js/contract.js?v=9dc7cbe1"></script>
+<script src="js/config.js?v=2a4e37f1"></script><script src="js/sb.js?v=4fc753ac"></script><script src="js/id-scan.js?v=703aa2b7"></script><script src="js/contract.js?v=9dc7cbe1"></script>
 <script>
 (function () {
   'use strict';
@@ -50,6 +57,7 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     'invalid national id': 'الرقم القومي غير صحيح. اكتب الـ 14 رقمًا كما في البطاقة.',
     'invalid passport number': 'رقم جواز السفر غير صحيح.',
     'address required': 'اكتب عنوانك.', 'nationality required': 'اكتب جنسيتك.', 'phone required': 'اكتب رقم هاتفك.',
+    'upload your id card': 'ارفع صورتي المستند (الوجه والظهر) مرة أخرى.', 'upload': 'تعذّر رفع الصور. تحقق من اتصالك وحاول مرة أخرى.',
     'draw your signature': 'ارسم توقيعك بشكل أوضح في المساحة المخصصة.',
     'contract changed': 'تم تحديث نص العقد. حدّث الصفحة ووقّع مرة أخرى.',
     'link expired': 'انتهت صلاحية الرابط. تواصل معنا لإرسال رابط جديد.', 'invalid link': 'هذا الرابط لم يعد صالحًا.',
@@ -91,6 +99,12 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
           <div class="sg-f full"><label>نوع إثبات الشخصية *</label><div class="sg-radio" role="radiogroup"><label><input type="radio" name="f-idt" value="national_id" checked> بطاقة رقم قومي مصرية</label><label><input type="radio" name="f-idt" value="passport"> جواز سفر (لغير المصريين)</label></div></div>
           <div class="sg-f"><label for="f-id" id="f-id-l">الرقم القومي (14 رقمًا) *</label><input id="f-id" dir="ltr" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="29901011234567"><small id="f-id-h"></small></div>
           <div class="sg-f"><label for="f-addr">العنوان *</label><input id="f-addr" maxlength="200" autocomplete="street-address" placeholder="المحافظة، المدينة، الشارع"></div>
+          <div class="sg-f full"><label id="f-idph-l">صورة البطاقة (الوجه والظهر) *</label>
+            <div class="sg-ids">
+              <label class="sg-idf"><input type="file" accept="image/*" id="f-front" hidden><span><b data-side>وجه البطاقة</b><small>اضغط للرفع أو التصوير</small></span><img alt="" hidden></label>
+              <label class="sg-idf"><input type="file" accept="image/*" id="f-back" hidden><span><b data-side>ظهر البطاقة</b><small>اضغط للرفع أو التصوير</small></span><img alt="" hidden></label>
+            </div>
+            <small>صوّر المستند كاملًا وواضحًا في إضاءة جيدة. تُحفظ الصور بشكل سري، ولا يطّلع عليها إلا فريق المراجعة.</small></div>
           <div class="sg-f full"><label>توقيعك *</label><div class="kc-pad sg-pad"><canvas id="f-pad" aria-label="مساحة التوقيع"></canvas><span>وقّع هنا بالفأرة أو بإصبعك</span></div><div><button type="button" class="sg-btn" style="background:#eef0f8" id="f-clear">مسح التوقيع</button></div></div>
         </div>
         <label class="sg-ok"><input type="checkbox" id="f-ok"> <span>قرأت «${esc(K.title)}» وأوافق على جميع بنوده، وأقر بصحة البيانات التي كتبتها، وبأن توقيعي الإلكتروني هنا ملزم لي وله حجية التوقيع الكتابي.</span></label>
@@ -100,6 +114,17 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     acts.innerHTML = '';
     const pad = window.signaturePad($('#f-pad'));
     $('#f-clear').onclick = () => pad.clear();
+    const ID = { front: null, back: null };
+    [['#f-front', 'front'], ['#f-back', 'back']].forEach(([sel, k]) => {
+      const inp = $(sel), lab = inp.closest('.sg-idf');
+      inp.onchange = async () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        try {
+          ID[k] = await window.IdScan.prepare(f, 1600);
+          const img = $('img', lab); img.src = ID[k].preview || URL.createObjectURL(ID[k].blob); img.hidden = false; lab.classList.add('done'); say('');
+        } catch (x) { ID[k] = null; lab.classList.remove('done'); say('الملف ده مش صورة صالحة. ارفع صورة JPG أو PNG.', 'err'); }
+      };
+    });
     const say = (t, k) => { const m = $('#f-msg'); m.className = 'sg-msg' + (k ? ' ' + k : ''); m.textContent = t || ''; };
     const idType = () => (document.querySelector('input[name="f-idt"]:checked') || {}).value || 'national_id';
     const vals = () => ({ p_name: $('#f-name').value.trim().replace(/\s+/g, ' ') || null, p_nationality: $('#f-nat').value.trim() || null, p_id_type: idType(),
@@ -114,6 +139,8 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
       const p = idType() === 'passport';
       $('#f-id-l').textContent = p ? 'رقم جواز السفر *' : 'الرقم القومي (14 رقمًا) *';
       $('#f-id').inputMode = p ? 'text' : 'numeric'; $('#f-id').placeholder = p ? 'A12345678' : '29901011234567';
+      $('#f-idph-l').textContent = p ? 'صورة جواز السفر (صفحة البيانات والصفحة المقابلة) *' : 'صورة البطاقة (الوجه والظهر) *';
+      const sides = document.querySelectorAll('[data-side]'); sides[0].textContent = p ? 'صفحة بيانات الجواز' : 'وجه البطاقة'; sides[1].textContent = p ? 'الصفحة المقابلة' : 'ظهر البطاقة';
       $('#f-id').dispatchEvent(new Event('input'));
     }));
     $('#f-id').addEventListener('input', (e) => {
@@ -131,14 +158,18 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
       if (!v.p_phone || v.p_phone.replace(/\D/g, '').length < 8) return say('اكتب رقم هاتفك.', 'err');
       if (v.p_id_type === 'national_id' ? !/^\d{14}$/.test(v.p_id_number || '') : !/^[A-Z0-9]{6,15}$/.test(v.p_id_number || '')) return say(v.p_id_type === 'national_id' ? 'اكتب الرقم القومي (14 رقمًا).' : 'اكتب رقم جواز السفر.', 'err');
       if (!v.p_address || v.p_address.length < 5) return say('اكتب عنوانك.', 'err');
+      if (!ID.front || !ID.back) return say(v.p_id_type === 'passport' ? 'ارفع صورتي جواز السفر.' : 'ارفع صورتي البطاقة (الوجه والظهر).', 'err');
       if (pad.isEmpty()) return say('ارسم توقيعك في المساحة المخصصة.', 'err');
       if (!$('#f-ok').checked) return say('يجب الموافقة على بنود العقد قبل التوقيع.', 'err');
       const b = $('button[type=submit]', e.target); b.disabled = true; say('جارٍ تجهيز العقد…');
       try {
         const r = await view(v); if (!r || r.state !== 'open') throw new Error(r && r.state === 'expired' ? 'link expired' : 'invalid link');
         K = r; $('#sg-doc').innerHTML = window.contractDoc(K);
+        say('جارٍ رفع صور المستند…');
+        const stamp = Date.now(), up = (k) => sb.storage.upload('id-cards', `invites/${token}/${k}-${stamp}.jpg`, new File([ID[k].blob], k + '.jpg', { type: 'image/jpeg' }));
+        const [pf, pb] = await Promise.all([up('front'), up('back')]);
         say('جارٍ التوقيع…');
-        await sb.rpc('contract_invite_sign', Object.assign({ p_token: token, p_sha256: K.sha256, p_signature: pad.toDataURL() }, v));
+        await sb.rpc('contract_invite_sign', Object.assign({ p_token: token, p_sha256: K.sha256, p_signature: pad.toDataURL(), p_id_front: pf, p_id_back: pb }, v));
         const c = await view(); window.scrollTo(0, 0); await showSigned(c);
       } catch (x) { b.disabled = false; say(errText(x), 'err'); }
     };
