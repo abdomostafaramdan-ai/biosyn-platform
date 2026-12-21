@@ -89,7 +89,7 @@ body{margin:0;background:#eef0f8;font-family:'IBM Plex Sans Arabic',Tahoma,sans-
     window.__founderSig = c.founder_sig || null;
     document.title = c.title + ' · ' + (c.signer_name || '');
     const when = (d) => esc(new Date(d).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', dateStyle: 'long', timeStyle: 'short' }));
-    root.innerHTML = `<div class="sg-done">${c.final ? `✓ هذه هي <b>النسخة النهائية</b> من العقد (وُقّع بتاريخ ${when(c.signed_at)}). يمكنك تحميلها بصيغة PDF.` : `✓ تم توقيع العقد إلكترونيًا بتاريخ ${when(c.signed_at)}. سيستكمل فريق Biosyn تاريخَي بدء العقد وانتهائه، ثم تصلك النسخة النهائية على بريدك الإلكتروني.`}</div>${window.contractDoc(c)}`;
+    root.innerHTML = `<div class="sg-done">${c.final ? `✓ هذه هي <b>النسخة النهائية</b> من العقد (وُقّع بتاريخ ${when(c.signed_at)}). يمكنك تحميلها بصيغة PDF.` : `✓ تم توقيع العقد إلكترونيًا بتاريخ ${when(c.signed_at)}. سيتواصل معك فريق Biosyn عبر واتساب للاتفاق على تاريخ بدء العقد وتاريخ انتهائه، ثم تصلك النسخة النهائية على بريدك الإلكتروني.`}</div>${window.contractDoc(c)}`;
     acts.innerHTML = '<button type="button" class="sg-btn" id="sg-pdf">تحميل PDF</button><button type="button" class="sg-btn ghost" id="sg-print">طباعة</button>';
     $('#sg-print').onclick = () => window.print();
     $('#sg-pdf').onclick = async (e) => {

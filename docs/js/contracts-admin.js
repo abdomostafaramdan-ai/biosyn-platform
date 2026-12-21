@@ -44,7 +44,7 @@
     const box = document.createElement('div'); main.prepend(box);
     const draw = async () => {
       const list = await sb.get('contract_invites', { select: 'id,token,email,fields,status,created_at,expires_at,viewed_at,signer_name,id_type,id_number,id_front_path,id_back_path,nationality,address,phone,signed_at,ip,completed_at', order: 'created_at.desc', limit: 200 }).catch(() => []);
-      box.innerHTML = D.panel('عقود الكورسات التفاعلية (توقيع إلكتروني)', `<p class="bx-hint" style="margin-top:0">املأ بيانات الدورة وبريد المحاضر، فيصله رابط خاص يفتح فيه العقد ويكمل بياناته ويوقّع إلكترونيًا من غير حساب. بعد ما يوقّع يصلك إشعار، فتحدد هنا تاريخ بداية العقد ونهايته بزر «إكمال العقد»، وتوصله النسخة النهائية على بريده.</p>
+      box.innerHTML = D.panel('عقود الكورسات التفاعلية (توقيع إلكتروني)', `<p class="bx-hint" style="margin-top:0">املأ بيانات الدورة وبريد المحاضر، فيصله رابط خاص يفتح فيه العقد ويكمل بياناته ويوقّع إلكترونيًا من غير حساب. بعد ما يوقّع يصلك إشعار، فتتفق معاه على واتساب على تاريخ بداية العقد ونهايته، وتكتبهم هنا بزر «إكمال العقد»، فتوصله النسخة النهائية على بريده.</p>
         <form id="lc-f" class="bx-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px">
           <div class="bx-field"><label for="lc-email">بريد المحاضر *</label><input id="lc-email" class="bx-input" type="email" dir="ltr" required></div>
           <div class="bx-field"><label for="lc-name">اسم المحاضر</label><input id="lc-name" class="bx-input" maxlength="120"></div>
@@ -73,7 +73,7 @@
       }));
       $$('[data-done]', box).forEach((b) => (b.onclick = () => {
         const c = list.find((x) => x.id === b.dataset.done), d = (x) => x ? x.split('-').reverse().join('/') : '';
-        ui.modal(`<h3>إكمال عقد ${esc(c.signer_name || '')}</h3><p class="bx-hint" style="margin-top:0">حدّد تاريخ بداية العقد ونهايته. هيتضافوا للعقد، ويوصل للمحاضر إيميل بالنسخة النهائية. النسخة اللي وقّع عليها بتفضل محفوظة زي ما هي.</p>
+        ui.modal(`<h3>إكمال عقد ${esc(c.signer_name || '')}</h3><p class="bx-hint" style="margin-top:0">اكتب تاريخ بداية العقد ونهايته اللي اتفقت عليهم مع المحاضر على واتساب. هيتضافوا للعقد، ويوصل للمحاضر إيميل بالنسخة النهائية. النسخة اللي وقّع عليها بتفضل محفوظة زي ما هي.</p>
           <div class="bx-field"><label for="cd-s">بداية العقد</label><input id="cd-s" class="bx-input" type="date"></div><div class="bx-field"><label for="cd-e">نهاية العقد</label><input id="cd-e" class="bx-input" type="date"></div>
           <div class="bx-formmsg" aria-live="polite"></div><div class="bx-modal-actions"><button class="bs-btn bs-btn-primary" data-go>حفظ وإرسال النسخة النهائية</button><button class="bs-btn bs-btn-ghost" data-x>إلغاء</button></div>`, (m, close) => {
           $('[data-x]', m).onclick = close;
