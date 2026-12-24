@@ -52,7 +52,6 @@
     stage.innerHTML = ''; stage.appendChild(box); fit(stage);
     // shrink a long name until it fits on one line
     requestAnimationFrame(() => { let s = parseFloat(getComputedStyle(nm).fontSize); while (nm.scrollWidth > nm.clientWidth + 1 && s > 30) { s -= 2; nm.style.fontSize = s + 'px'; } });
-    if (!url) { f('qr').remove(); return; }   // preview before the certificate exists
     loadQR().then((ok) => { const el = f('qr'); if (ok && window.QRCode) new QRCode(el, { text: url, width: 108, height: 108, colorDark: '#2b0b52', correctLevel: QRCode.CorrectLevel.M }); else el.remove(); });
   }
 
@@ -161,5 +160,4 @@
   }
   window.BiosynPages = window.BiosynPages || {};
   window.BiosynPages.certificate = page;
-  window.BiosynCert = { render, fit };
 })();

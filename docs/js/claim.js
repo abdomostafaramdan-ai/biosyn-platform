@@ -1,6 +1,6 @@
 /* claim.html?k=KEY — a participant of a finished programme types name, email and WhatsApp and gets the certificate and gets the certificate.
    It belongs to a student account: visitors create one here (the certificate is issued by the database once they confirm their
-   email, see 0174), use Google, or sign in; signed-in students get it at once. It then shows in account.html → «شهاداتي». */
+   email, see 0174) or sign in; signed-in students get it at once. It then shows in account.html → «شهاداتي». */
 (function () {
   'use strict';
   const key = (new URLSearchParams(location.search).get('k') || '').trim(), self = 'claim.html?k=' + key;
@@ -22,11 +22,10 @@
     const uid = !!(sb.user && me), login = 'login.html?next=' + encodeURIComponent(self);
     root.innerHTML = `<h1>استخرج شهادة إتمام <span class="bs-latin" dir="ltr">${esc(p.title)}</span></h1>
       <p class="bx-hint cl-meta">من ${day(p.starts_at)} إلى ${day(p.ends_at)}، بإجمالي ${esc(p.hours)} ساعة تدريبية.</p>
-      <div class="cl-grid"><form novalidate class="bx-panel">
+      <form novalidate class="bx-panel cl-form">
         ${p.open ? '' : '<div class="bx-banner" style="display:block">تسجيل الشهادات الجديدة مغلق حاليًا. إذا أصدرت شهادتك من قبل، فستجدها في حسابك ضمن قسم «شهاداتي».</div>'}
         ${uid ? `<p class="bx-hint" style="margin:0">أنت مسجّل الدخول بحساب <b dir="ltr">${esc(sb.user.email || '')}</b>، وستُضاف الشهادة إليه.</p>`
-          : `<p class="bx-hint" style="margin:0">أنشئ حسابك على المنصة لتصدر شهادتك وتُحفظ فيه. لديك حساب بالفعل؟ <a class="bx-link" href="${login}">سجّل الدخول</a></p>
-             <div data-google hidden><button type="button" class="bs-btn bs-btn-secondary">المتابعة بحساب جوجل</button></div>`}
+          : `<p class="bx-hint" style="margin:0">أنشئ حسابك على المنصة لتصدر شهادتك وتُحفظ فيه. لديك حساب بالفعل؟ <a class="bx-link" href="${login}">سجّل الدخول</a></p>`}
         <div class="bx-field"><label for="cl-n">الاسم كما تريده على الشهادة</label><input id="cl-n" class="bx-input" dir="auto" maxlength="60" autocomplete="name" placeholder="Ahmed Mohamed Ali" value="${uid ? esc(me.cert_name || me.full_name || '') : ''}"><small class="bx-hint">يُفضّل بالإنجليزية كما في جواز السفر. راجعه جيدًا، فلا يمكن تغييره بعد إصدار الشهادة.</small></div>
         ${uid ? '' : '<div class="bx-field"><label for="cl-e">البريد الإلكتروني</label><input id="cl-e" class="bx-input" type="email" dir="ltr" maxlength="120" autocomplete="email" placeholder="name@example.com"><small class="bx-hint">سنرسل إليه رسالة تأكيد الحساب ثم الشهادة.</small></div>'}
         <div class="bx-field"><label for="cl-p">رقم الواتساب</label><div class="cl-phone" dir="ltr"><select id="cl-cc" class="bx-input" aria-label="كود الدولة">${window.ccOptions((uid && me.country) || 'EG')}</select><input id="cl-p" class="bx-input" type="tel" dir="ltr" maxlength="22" autocomplete="tel-national" placeholder="01012345678" value="${uid ? esc(me.whatsapp || me.phone || '') : ''}"></div></div>
@@ -34,23 +33,8 @@
         <label class="cl-ok"><input type="checkbox" id="cl-c"><span>أوافق على <a class="bx-link" href="terms.html" target="_blank">الشروط والأحكام</a> و<a class="bx-link" href="privacy.html" target="_blank">سياسة الخصوصية</a>.</span></label>`}
         <div class="bx-formmsg" aria-live="polite"></div>
         <button class="bs-btn bs-btn-primary" type="submit">${uid ? 'إصدار الشهادة' : 'إنشاء الحساب وإصدار الشهادة'}</button>
-      </form><div class="cl-prev"><div class="cx-stage" data-stage></div><p class="bx-hint">معاينة. يظهر رقم الشهادة ورمز QR للتحقق بعد الإصدار.</p></div></div>`;
-    const f = root.querySelector('form'), q = (s) => f.querySelector(s), n = q('#cl-n'), msg = q('.bx-formmsg'), stage = root.querySelector('[data-stage]');
-
-    // live preview on the platform's own certificate template (kept in one place: certificate.html)
-    try {
-      const doc = new DOMParser().parseFromString(await (await fetch('certificate.html')).text(), 'text/html');
-      document.body.appendChild(document.importNode(doc.getElementById('cx-tpl'), true));
-      const draw = () => window.BiosynCert.render(stage, { name: n.value.trim().replace(/\s+/g, ' '), course: p.title, kind: p.kind, issued_at: p.issued_at, starts_at: p.starts_at, ends_at: p.ends_at, hours: p.hours, code: '— — — —' }, null);
-      let t; n.addEventListener('input', () => { clearTimeout(t); t = setTimeout(draw, 150); });
-      addEventListener('resize', () => window.BiosynCert.fit(stage)); draw();
-    } catch (e) { root.querySelector('.cl-prev').hidden = true; }
-
-    if (!uid) sb.auth.providers().then((x) => {
-      if (!x.google) return;
-      q('[data-google]').hidden = false;
-      q('[data-google] button').onclick = () => { try { sessionStorage.setItem('biosyn.oauth', '1'); } catch {} location.href = sb.auth.oauthUrl('google', new URL(login, location.href).href); };
-    });
+      </form>`;
+    const f = root.querySelector('form'), q = (s) => f.querySelector(s), n = q('#cl-n'), msg = q('.bx-formmsg');
 
     // email sign-ups finish from the confirmation message; the certificate is then issued by itself
     const sent = (email) => {
