@@ -17,7 +17,7 @@ def button(label, href):
 
 
 def fallback(href):
-    return (f'<p style="margin:14px 0 0;font-size:12px;line-height:20px;color:{MUTED}">لو الزرار مش شغال، انسخ الرابط ده وافتحه في المتصفح:<br>'
+    return (f'<p style="margin:14px 0 0;font-size:12px;line-height:20px;color:{MUTED}">إذا لم يعمل الزر، فانسخ الرابط التالي وافتحه في المتصفح:<br>'
             f'<a href="{href}" style="color:#3b3fd8;word-break:break-all" dir="ltr">{href}</a></p>')
 
 
@@ -44,7 +44,7 @@ def layout(preheader, heading, body):
 </td></tr>
 <tr><td style="padding:22px 30px 26px;text-align:right"><hr style="border:none;border-top:1px solid #e5e7f2;margin:0 0 16px">
 <p style="margin:0 0 6px;font-size:13px;line-height:21px;color:{NAVY};font-weight:700">Biosyn Eg · تعليم علمي وطبي بمحتوى مهني</p>
-<p style="margin:0;font-size:12px;line-height:20px;color:{MUTED}"><a href="{SITE}" style="color:{MUTED};text-decoration:underline">biosyneg.com</a> · <a href="mailto:contact@biosyneg.com" style="color:{MUTED};text-decoration:underline">contact@biosyneg.com</a><br>وصلك الإيميل ده لأن عندك حساب على منصة Biosyn Eg.</p>
+<p style="margin:0;font-size:12px;line-height:20px;color:{MUTED}"><a href="{SITE}" style="color:{MUTED};text-decoration:underline">biosyneg.com</a> · <a href="mailto:contact@biosyneg.com" style="color:{MUTED};text-decoration:underline">contact@biosyneg.com</a><br>وصلتك هذه الرسالة لأن بريدك مستخدم في حساب على منصة Biosyn Eg.</p>
 </td></tr></table>
 </td></tr></table></body></html>'''
 
@@ -52,11 +52,11 @@ def layout(preheader, heading, body):
 # ---------- Supabase Auth templates (Go template variables) ----------
 CU = '{{ .ConfirmationURL }}'
 AUTH = {
-    'confirmation': ('أكّد حسابك في Biosyn Eg',
-        layout('خطوة واحدة وحسابك يبقى جاهز.', 'أهلاً بيك في Biosyn 👋',
-            p('شكرًا إنك سجّلت على منصة Biosyn Eg. فاضل خطوة واحدة بس: أكّد إيميلك عشان نفعّل حسابك.')
-            + button('أكّد حسابي', CU) + fallback(CU)
-            + note('بعد التأكيد تقدر تتصفّح الكورسات وتختار الباقة اللي تناسبك. لو ما عملتش الحساب ده، تجاهل الإيميل وماحدش هيقدر يستخدمه.'))),
+    'confirmation': ('تأكيد حسابك في Biosyn Eg',
+        layout('خطوة واحدة ويصبح حسابك جاهزًا.', 'أهلًا بك في Biosyn 👋',
+            p('شكرًا لتسجيلك في منصة Biosyn Eg. بقيت خطوة واحدة: أكّد بريدك الإلكتروني لتفعيل حسابك.')
+            + button('تأكيد الحساب', CU) + fallback(CU)
+            + note('بعد التأكيد يمكنك الدخول إلى حسابك والاستفادة من خدمات المنصة. إذا لم تنشئ هذا الحساب، فتجاهل هذه الرسالة، ولن يُفعَّل الحساب.'))),
     'recovery': ('إعادة تعيين كلمة المرور · Biosyn',
         layout('رابط تعيين كلمة مرور جديدة لحسابك.', 'نسيت كلمة المرور؟',
             p('وصلنا طلب لإعادة تعيين كلمة المرور الخاصة بحسابك <span dir="ltr">{{ .Email }}</span>. اضغط الزرار واختار كلمة مرور جديدة.')
