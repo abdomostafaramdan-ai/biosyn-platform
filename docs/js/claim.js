@@ -19,11 +19,13 @@
     let p, me = null;
     try { await sb.auth.ready; if (sb.user) me = await window.getMe(); p = await sb.rpc('event_program_info', { p_key: key }); } catch (e) { return fail('تعذّر تحميل الصفحة', 'تحقق من اتصالك ثم حدّث الصفحة.'); }
     if (!p) return fail('الرابط غير صحيح', 'افتح الرابط كاملًا كما وصلك من فريق Biosyn Eg.');
+    if (!p.open) return fail('انتهت مدة استخراج الشهادات', 'انتهت المدة المتاحة لتسجيل البيانات. إذا أصدرت شهادتك من قبل، فستجدها في <a class="bx-link" href="account.html#certs">حسابك ضمن قسم «شهاداتي»</a>. وللمساعدة راسلنا على contact@biosyneg.com');
+    const until = p.closes_at ? new Date(p.closes_at).toLocaleString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '';
     const uid = !!(sb.user && me), login = 'login.html?next=' + encodeURIComponent(self);
     root.innerHTML = `<h1>استخرج شهادة إتمام <span class="bs-latin" dir="ltr">${esc(p.title)}</span></h1>
       <p class="bx-hint cl-meta">من ${day(p.starts_at)} إلى ${day(p.ends_at)}، بإجمالي ${esc(p.hours)} ساعة تدريبية.</p>
       <form novalidate class="bx-panel cl-form">
-        ${p.open ? '' : '<div class="bx-banner" style="display:block">تسجيل الشهادات الجديدة مغلق حاليًا. إذا أصدرت شهادتك من قبل، فستجدها في حسابك ضمن قسم «شهاداتي».</div>'}
+${until ? `<p class="bx-banner" style="display:block;margin:0">الرابط متاح حتى <b>${until}</b> بتوقيت القاهرة.</p>` : ''}
         ${uid ? `<p class="bx-hint" style="margin:0">أنت مسجّل الدخول بحساب <b dir="ltr">${esc(sb.user.email || '')}</b>، وستُضاف الشهادة إليه.</p>`
           : `<p class="bx-hint" style="margin:0">أنشئ حسابك على المنصة لتصدر شهادتك وتُحفظ فيه. لديك حساب بالفعل؟ <a class="bx-link" href="${login}">سجّل الدخول</a></p>`}
         <div class="bx-field"><label for="cl-n">الاسم كما تريده على الشهادة</label><input id="cl-n" class="bx-input" dir="auto" maxlength="60" autocomplete="name" placeholder="Ahmed Mohamed Ali" value="${uid ? esc(me.cert_name || me.full_name || '') : ''}"><small class="bx-hint">يُفضّل بالإنجليزية كما في جواز السفر. راجعه جيدًا، فلا يمكن تغييره بعد إصدار الشهادة.</small></div>
