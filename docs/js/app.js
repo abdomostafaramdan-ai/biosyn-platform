@@ -1064,7 +1064,7 @@
     mountInstStrip();
     sb.auth.ready.then(trackVisit);
     // phone + WhatsApp are required for every account (Google sign-ups included): send anyone missing them to "complete your data"
-    if (!/^(login|privacy|terms|refund|verify|certificate|unsubscribe|form|404)\.html$/.test(here())) {
+    if (!/^(login|privacy|terms|refund|verify|certificate|claim|unsubscribe|form|404)\.html$/.test(here())) {
       sb.auth.ready.then(async () => {
         if (!sb.user) return;
         const me = await window.getMe();

@@ -47,7 +47,7 @@
 
   const views = {
     async home(main) {
-      const [sub, courses, enr, certs, legacy] = await Promise.all([subscription(), myCourses(), sb.get('enrollments', { select: '*,courses(slug,title,cover_code,starts_at,ends_at)' }), sb.get('certificates', { select: 'id', limit: 50 }), sb.get('legacy_users', { select: 'founding', user_id: 'eq.' + sb.user.id, founding: 'is.true' }).catch(() => [])]);
+      const [sub, courses, enr, certs, legacy, evc] = await Promise.all([subscription(), myCourses(), sb.get('enrollments', { select: '*,courses(slug,title,cover_code,starts_at,ends_at)' }), sb.get('certificates', { select: 'id', limit: 50 }), sb.get('legacy_users', { select: 'founding', user_id: 'eq.' + sb.user.id, founding: 'is.true' }).catch(() => []), sb.rpc('my_event_certificates').catch(() => [])]);
       const last = courses.find((c) => c.pct < 100) || courses[0];
       const first = (me.full_name || '').split(' ')[0] || 'بك';
       const fnd = legacy && legacy.length ? ' <span class="bx-founder" title="كنت معنا منذ البداية">★ عضو مؤسس</span>' : '';
@@ -64,7 +64,7 @@
           })()}
           ${D.stat('دورات بدأتها', courses.length)}
           ${D.stat('محاضرات مكتملة', courses.reduce((s, c) => s + c.done, 0))}
-          ${D.stat('الشهادات', certs.length)}
+          ${D.stat('الشهادات', certs.length + (evc || []).length)}
         </div>
         ${D.panel('دوراتي', courses.length ? courses.map((c) => `<div class="bx-crow"><div class="bx-mine-code">${esc(c.cover_code || c.title.slice(0, 2).toUpperCase())}</div><div><h4>${esc(c.title)}</h4><div class="bx-progress" role="progressbar" aria-valuenow="${c.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${c.pct}%"></i></div><small>${c.done} من ${c.total} محاضرة</small></div><a href="watch.html?c=${esc(c.slug)}" class="bs-btn bs-btn-primary bs-btn-sm">${c.pct >= 100 ? 'مراجعة' : 'تابع'}</a></div>`).join('') : '<div class="bx-empty-big"><b>لم تبدأ أي دورة بعد</b><a class="bx-link" href="courses.html">تصفح الدورات المسجلة</a></div>')}
         ${enr.length ? D.panel('دوراتي التفاعلية', enr.map((e) => `<div class="bx-crow"><div class="bx-mine-code" style="font-size:18px">${esc((e.courses.cover_code || e.courses.title.slice(0, 2)).toUpperCase())}</div><div><h4>${esc(e.courses.title)}</h4><small>${e.courses.starts_at ? 'يبدأ ' + D.date(e.courses.starts_at) : 'سنوافيك بموعد الجلسات'}${e.courses.ends_at ? ' · ينتهي ' + D.date(e.courses.ends_at) + ' وتصدر شهادتك تلقائيًا' : ''}</small></div><span class="bx-st bx-st-ok">مسجّل</span></div>`).join('')) : ''}`;
@@ -103,10 +103,13 @@
     },
 
     async certs(main) {
-      const [certs, enr] = await Promise.all([
+      const [own, enr, evc] = await Promise.all([
         sb.get('certificates', { select: '*,courses(title,kind)', order: 'issued_at.desc' }),
         sb.get('enrollments', { select: 'course_id,courses(title,kind,ends_at)' }).catch(() => []),
+        sb.rpc('my_event_certificates').catch(() => []),
       ]);
+      // programme certificates (claim.html, e.g. Research School) are listed with the course ones
+      const certs = [...own, ...(evc || []).map((c) => ({ code: c.code, holder_name: c.holder_name, issued_at: c.issued_at, courses: { title: c.title } }))].sort((a, b) => new Date(b.issued_at) - new Date(a.issued_at));
       const have = new Set(certs.map((c) => c.course_id));
       const soon = enr.filter((e) => e.courses && e.courses.kind === 'interactive' && !have.has(e.course_id));
       main.innerHTML = D.panel('شهاداتي', (certs.length
