@@ -9,6 +9,7 @@ Disallow: /form.html
 Disallow: /certificate.html
 Disallow: /unsubscribe.html
 Disallow: /contract.html
+Disallow: /claim.html
 Allow: /
 
 User-agent: GPTBot

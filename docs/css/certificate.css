@@ -5,6 +5,7 @@
 .cx-bar .bx-hint{margin:4px 0 0}
 .cx-actions{display:flex;flex-wrap:wrap;gap:8px}
 .cx-fixname{display:block;margin:0 0 18px}
+.cx-fixname[hidden]{display:none}
 .cx-fixname form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .cx-fixname input{flex:1;min-width:220px}
 .cx-stage{position:relative;width:100%}

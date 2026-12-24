@@ -52,7 +52,66 @@
     stage.innerHTML = ''; stage.appendChild(box); fit(stage);
     // shrink a long name until it fits on one line
     requestAnimationFrame(() => { let s = parseFloat(getComputedStyle(nm).fontSize); while (nm.scrollWidth > nm.clientWidth + 1 && s > 30) { s -= 2; nm.style.fontSize = s + 'px'; } });
+    if (!url) { f('qr').remove(); return; }   // preview before the certificate exists
     loadQR().then((ok) => { const el = f('qr'); if (ok && window.QRCode) new QRCode(el, { text: url, width: 108, height: 108, colorDark: '#2b0b52', correctLevel: QRCode.CorrectLevel.M }); else el.remove(); });
+  }
+
+  // A real PDF file (print dialogs are awkward on phones): the sheet on screen is redrawn on canvas from its own measurements
+  const img = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  async function pdf(cert, title, vurl) {
+    if (!window.jspdf) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const K = 2.5, base = cert.getBoundingClientRect(), z = base.width / 1123;
+    const cv = document.createElement('canvas'); cv.width = 1123 * K; cv.height = 794 * K;
+    const c = cv.getContext('2d'); c.scale(K, K); c.fillStyle = '#fff'; c.fillRect(0, 0, 1123, 794);
+    const box = (r) => ({ x: (r.left - base.left) / z, y: (r.top - base.top) / z, w: r.width / z, h: r.height / z });
+    const contain = (g, im, b) => { const k = Math.min(b.w / im.width, b.h / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, b.x + (b.w - w) / 2, b.y + (b.h - h) / 2, w, h); };
+
+    const art = cert.querySelector('.cx-art').cloneNode(true);
+    art.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); art.setAttribute('width', 1123 * K); art.setAttribute('height', 794 * K);
+    const [bg, mark] = await Promise.all([img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(art))), img('img/biosyn-mark.png?v=6e76ce27')]);
+    if (!bg) throw new Error('art');
+    c.drawImage(bg, 0, 0, 1123, 794);
+    if (mark) { c.globalAlpha = .13; contain(c, mark, box(cert.querySelector('.cx-wm').getBoundingClientRect())); c.globalAlpha = 1; }
+
+    // the seal
+    const st = box(cert.querySelector('.cx-stamp').getBoundingClientRect());
+    c.save(); c.translate(st.x + st.w / 2, st.y + st.h / 2); c.scale(st.w / 200, st.h / 200); c.strokeStyle = '#3a2a8c'; c.fillStyle = '#fff';
+    [[96, 3], [88, 1.2], [60, 1.2]].forEach(([r, w], i) => { c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); if (!i) c.fill(); c.lineWidth = w; c.stroke(); });
+    c.fillStyle = '#3a2a8c'; c.font = '700 13.5px Montserrat,Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    let ang = -Math.PI; for (const ch of cert.querySelector('.cx-stamp textPath').textContent) { const w = c.measureText(ch).width; c.save(); c.rotate(ang + w / 2 / 74 + Math.PI / 2); c.fillText(ch, 0, -74); c.restore(); ang += (w + 2.2) / 74; }
+    c.restore();
+    if (mark) { const m = box(cert.querySelector('.cx-mark').getBoundingClientRect()), t = document.createElement('canvas'); t.width = m.w * K; t.height = m.h * K; const g = t.getContext('2d'); contain(g, mark, { x: 0, y: 0, w: t.width, h: t.height }); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#3a2a8c'; g.fillRect(0, 0, t.width, t.height); c.drawImage(t, m.x, m.y, m.w, m.h); }
+
+    // lines and boxes, then every text line where the browser placed it
+    cert.querySelectorAll('.cx-name,.cx-slot b').forEach((el) => { const b = box(el.getBoundingClientRect()); c.fillStyle = getComputedStyle(el).borderBottomColor; c.fillRect(b.x, b.y + b.h - 2, b.w, 2); });
+    cert.querySelectorAll('.cx-founder').forEach((el) => { const b = box(el.getBoundingClientRect()), r = b.h / 2; c.beginPath(); c.arc(b.x + r, b.y + r, r - 1, Math.PI / 2, Math.PI * 1.5); c.arc(b.x + b.w - r, b.y + r, r - 1, -Math.PI / 2, Math.PI / 2); c.closePath(); c.fillStyle = '#fff8e6'; c.fill(); c.strokeStyle = '#c9962b'; c.lineWidth = 1.5; c.stroke(); });
+    const tw = document.createTreeWalker(cert.querySelector('.cx-body'), NodeFilter.SHOW_TEXT), rg = document.createRange();
+    for (let n; (n = tw.nextNode());) {
+      const el = n.parentElement; if (!n.data.trim() || el.closest('svg,.cx-qr')) continue;
+      const cs = getComputedStyle(el), sp = parseFloat(cs.letterSpacing) || 0, lines = [];
+      for (let i = 0; i < n.data.length; i++) {
+        rg.setStart(n, i); rg.setEnd(n, i + 1); const r = rg.getClientRects()[0]; if (!r) continue;
+        const b = box(r); let L = lines[lines.length - 1];
+        if (!L || Math.abs(L.y - b.y) > b.h / 2) { L = { y: b.y, h: b.h, l: b.x, r: b.x + b.w, t: '' }; lines.push(L); }
+        L.t += n.data[i]; L.l = Math.min(L.l, b.x); L.r = Math.max(L.r, b.x + b.w);
+      }
+      c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; c.fillStyle = cs.color; c.textAlign = 'left';
+      for (const L of lines) {
+        const m = c.measureText(L.t), as = m.fontBoundingBoxAscent, ds = m.fontBoundingBoxDescent, y = L.y + (as ? (L.h - as - ds) / 2 + as : L.h * .78);
+        if (sp && !AR.test(L.t)) { let x = L.l; for (const ch of L.t) { c.fillText(ch, x, y); x += c.measureText(ch).width + sp; } }
+        else { c.direction = AR.test(L.t) ? 'rtl' : 'ltr'; c.fillText(L.t.replace(/^\s+|\s+$/g, (w) => (AR.test(L.t) ? '' : w)), L.l, y); }
+      }
+    }
+    const q = cert.querySelector('.cx-qr canvas'), qi = cert.querySelector('.cx-qr img'), qe = qi && qi.offsetWidth ? qi : q;
+    let qb = null; if (qe) { qb = box(qe.getBoundingClientRect()); c.imageSmoothingEnabled = false; c.drawImage(q || qi, qb.x, qb.y, qb.w, qb.h); }
+
+    const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4', compress: true });
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+    doc.addImage(cv.toDataURL('image/jpeg', .93), 'JPEG', 0, 0, W, H);
+    if (qb) doc.link(qb.x * W / 1123, qb.y * H / 794, 260, qb.h * H / 794, { url: vurl });
+    doc.setProperties({ title, author: 'Biosyn Eg', subject: 'Certificate of completion' });
+    return doc.output('blob');
   }
 
   async function page() {
@@ -70,6 +129,15 @@
     const bar = $('[data-bar]'); bar.hidden = false;
     $('[data-sub]', bar).innerHTML = `✓ شهادة صحيحة صادرة من Biosyn Eg · رقم <span class="bs-latin" dir="ltr">${esc(r.code)}</span>`;
     $('[data-print]', bar).onclick = () => window.print();
+    $('[data-pdf]', bar).onclick = async (e) => {
+      const b = e.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'جارٍ تجهيز الملف…';
+      try {
+        const blob = await pdf($('.cx-cert', stage), document.title, new URL('verify.html?c=' + r.code, location.href).href), a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = `Biosyn-certificate-${r.code}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch (x) { window.print(); }
+      b.disabled = false; b.textContent = t;
+    };
+    if (new URLSearchParams(location.search).get('new')) { history.replaceState(null, '', url); $('[data-new]').hidden = false; }
     $('[data-copy]', bar).onclick = async () => { try { await navigator.clipboard.writeText(url); ui.toast('تم نسخ رابط الشهادة.'); } catch { ui.toast(url); } };
     const iss = new Date(r.issued_at);
     $('[data-li]', bar).href = 'https://www.linkedin.com/profile/add?' + new URLSearchParams({ startTask: 'CERTIFICATION_NAME', name: r.course, organizationName: 'Biosyn Eg', issueYear: iss.getFullYear(), issueMonth: iss.getMonth() + 1, certUrl: url, certId: r.code });
@@ -93,4 +161,5 @@
   }
   window.BiosynPages = window.BiosynPages || {};
   window.BiosynPages.certificate = page;
+  window.BiosynCert = { render, fit };
 })();
