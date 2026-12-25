@@ -116,6 +116,12 @@
     wireExtras('r'); wireExtras('c');
     // signed in (email or just back from Google): make sure we have a phone, then continue
     if (sb.session) await sb.auth.ready;
+    // a used, replaced or expired email link comes back as #error=…&error_code=otp_expired: explain it instead of a plain login form
+    const deadLink = /[#&]error(_code)?=/.test(location.hash), resetMode = new URLSearchParams(location.search).get('mode') === 'reset';
+    if (deadLink) {
+      history.replaceState(null, '', location.pathname + location.search);
+      if (sb.user && resetMode) { location.replace('account.html#settings'); return; }   // already signed in: a new password is set there
+    }
     // back from the reset-password email: ask for the new password before anything else
     let recovering = false; try { recovering = sessionStorage.getItem('biosyn.recovery') === '1'; } catch {}
     if (sb.user && recovering) {
@@ -230,7 +236,7 @@
         catch (err) { busy(re); say('#m-sent', authErr(err), 'err'); }
       };
     };
-    const authErr = (e) => /banned/i.test(e.message) ? 'تم إيقاف هذا الحساب. للاستفسار راسلنا على contact@biosyneg.com' : /invalid login/i.test(e.message) ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' : /already registered/i.test(e.message) ? 'هذا البريد مسجّل بالفعل، سجّل الدخول.' : /email not confirmed/i.test(e.message) ? 'أكّد بريدك الإلكتروني أولًا من الرسالة التي وصلتك.' : /rate limit/i.test(e.message) ? 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة.' : window.arErr(e);
+    const authErr = (e) => /banned/i.test(e.message) ? 'تم إيقاف هذا الحساب. للاستفسار راسلنا على contact@biosyneg.com' : /invalid login/i.test(e.message) ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة. إذا أنشأت حسابك بجوجل، فادخل من زر «المتابعة بحساب جوجل».' : /already registered/i.test(e.message) ? 'هذا البريد مسجّل بالفعل، سجّل الدخول.' : /email not confirmed/i.test(e.message) ? 'أكّد بريدك الإلكتروني أولًا من الرسالة التي وصلتك.' : /rate limit/i.test(e.message) ? 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة.' : window.arErr(e);
 
     $('#f-in').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const b = $('button[type=submit]', ev.target); busy(b, 'جارٍ تسجيل الدخول…'); say('#m-in', '');
@@ -266,11 +272,20 @@
         else location.href = nextUrl();
       } catch (err) { say('#m-up', authErr(err), 'err'); busy(b); }
     });
+    let lastAsk = 0;
     $('#forgot').addEventListener('click', async (ev) => {
       ev.preventDefault(); const e = $('#l-e').value.trim();
       if (!/^\S+@\S+\.\S+$/.test(e)) return say('#m-in', 'اكتب بريدك الإلكتروني أولًا ثم اضغط «نسيت كلمة المرور».', 'err');
-      try { await sb.auth.recover(e); say('#m-in', 'إذا كان البريد مسجّلًا ستصلك رسالة لاستعادة كلمة المرور.', 'ok'); } catch (err) { say('#m-in', authErr(err), 'err'); }
+      // every new request cancels the link sent before it, so repeated clicks used to leave people with dead links
+      const left = Math.ceil((lastAsk + 60000 - Date.now()) / 1000);
+      if (left > 0) return say('#m-in', `أرسلنا الرسالة بالفعل. افتح أحدث رسالة في بريدك، أو انتظر ${left} ثانية لطلب رسالة جديدة.`, 'ok');
+      lastAsk = Date.now(); say('#m-in', 'جارٍ الإرسال…');
+      try { await sb.auth.recover(e); say('#m-in', 'إذا كان البريد مسجّلًا فستصلك رسالة لتعيين كلمة مرور جديدة. افتح أحدث رسالة فقط، لأن كل طلب جديد يلغي الرابط السابق. وإذا أنشأت حسابك بجوجل، فيمكنك الدخول مباشرةً من زر «المتابعة بحساب جوجل».', 'ok'); }
+      catch (err) { lastAsk = 0; say('#m-in', authErr(err), 'err'); }
     });
+    if (deadLink) say('#m-in', resetMode
+      ? 'رابط تعيين كلمة المرور غير صالح: إما أنه استُخدم من قبل، أو انتهت مدته، أو طلبت رسالة أحدث منه. اكتب بريدك واضغط «نسيت كلمة المرور»، ثم افتح أحدث رسالة تصلك. وإذا أنشأت حسابك بجوجل، فيمكنك الدخول من زر «المتابعة بحساب جوجل».'
+      : 'هذا الرابط غير صالح أو انتهت مدته. إذا كان حسابك مؤكدًا فسجّل الدخول، وإلا فاطلب رسالة جديدة.', 'err');
   };
 
   // ---------- course ----------
