@@ -5,6 +5,7 @@
   // uid = the instructor whose data is shown. Staff can open any instructor's dashboard read-only with ?as=<profile id>.
   let me, uid, viewing = null;
   const RO = 'لوحة المحاضر معروضة للإدارة للقراءة فقط.';
+  const FIRST_WITHDRAWAL = new Date('2027-02-06T00:00:00+02:00');   // same date as request_payout (0189)
 
   const load = async () => {
     const courses = await sb.get('courses', { select: '*,lectures(id)', instructor_id: 'eq.' + uid, order: 'created_at.desc' });
@@ -17,8 +18,9 @@
     ]);
     const available = earnings.filter((e) => !e.payout_id).reduce((s, e) => s + Number(e.amount_egp), 0);
     const live = payouts.filter((p) => p.status !== 'rejected');
-    const nextOK = live[0] ? D.addMonths(live[0].requested_at, 3) : null;
-    return { stats, courses, summary, earnings, payouts, available, nextOK, canWithdraw: available > 0 && (!nextOK || nextOK <= new Date()) };
+    const after = live[0] ? D.addMonths(live[0].requested_at, 3) : null;
+    const nextOK = after && after > FIRST_WITHDRAWAL ? after : FIRST_WITHDRAWAL;
+    return { stats, courses, summary, earnings, payouts, available, nextOK, canWithdraw: available > 0 && nextOK <= new Date() };
   };
 
   function requestPayout(d) {
@@ -49,13 +51,13 @@
       const liveNow = d.stats.reduce((a, r) => a + Number(r.watching_now || 0), 0);
       const top = rec.slice().sort((x, y) => Number(y.watch_minutes_month || 0) - Number(x.watch_minutes_month || 0));
       main.innerHTML = `<div class="bx-stats">
-          ${D.stat('الرصيد المتراكم', D.money(d.available), d.canWithdraw ? 'متاح للسحب الآن' : d.nextOK && d.available > 0 ? 'السحب متاح في ' + D.date(d.nextOK) : 'يُضاف شهريًا')}
+          ${D.stat('الرصيد المتراكم', D.money(d.available), d.canWithdraw ? 'متاح للسحب الآن' : d.nextOK > new Date() ? 'السحب متاح في ' + D.date(d.nextOK) : 'يُضاف شهريًا')}
           ${D.stat('دقائق المشاهدة هذا الشهر', fmt(s.my_minutes), `${fmt(s.learners)} طالب · <span class="bx-live"><i></i>${liveNow}</span> يشاهدون الآن`)}
           ${D.stat('أرباح آخر شهر مُقفل', d.earnings[0] ? D.money(d.earnings[0].amount_egp) : '—', d.earnings[0] ? D.month(d.earnings[0].month) : 'تُحتسب أول كل شهر')}
         </div>
         <div class="bx-dgrid2">
           <section class="bx-balance" aria-labelledby="bal"><span class="bx-eyebrow" style="color:#c6f84a">رصيد متراكم</span><h3 id="bal">المستحقات</h3><b class="bx-balance-n">${EGP(d.available)} <small>ج.م</small></b>
-            <p style="margin:0;font:400 13px/20px var(--font-sans)">تُضاف الأرباح إلى رصيدك شهريًا، ويمكنك طلب السحب كل 3 أشهر.${d.nextOK && !d.canWithdraw && d.available > 0 ? ' موعد السحب القادم: ' + D.date(d.nextOK) + '.' : ''}</p>
+            <p style="margin:0;font:400 13px/20px var(--font-sans)">تُضاف الأرباح إلى رصيدك شهريًا، ويمكنك طلب السحب كل 3 أشهر.${d.nextOK > new Date() ? ' موعد السحب القادم: ' + D.date(d.nextOK) + '.' : ''}</p>
             ${viewing ? `<p class="bx-hint" style="margin:0">${RO}</p>` : `<button class="bs-btn bs-btn-primary bs-btn-lg" id="wd" ${d.canWithdraw ? '' : 'disabled'}>اطلب سحب المستحقات</button>`}</section>
           <section class="bx-panel"><div class="bx-panel-head"><div><span class="bx-eyebrow">آخر 6 أشهر</span><h3>دقائق المشاهدة على دوراتي</h3></div></div>
             <div class="bx-bars" role="img" aria-label="رسم أعمدة لدقائق المشاهدة في آخر ستة أشهر">${months.map((m) => `<div class="bx-barcol" title="${fmt(m.n)} دقيقة · ${m.l} طالب"><div class="bx-barpair"><i style="height:${Math.max(3, Math.round((m.n / max) * 100))}%"></i></div><span>${m.label} · ${fmt(m.n)}</span></div>`).join('')}</div></section>
