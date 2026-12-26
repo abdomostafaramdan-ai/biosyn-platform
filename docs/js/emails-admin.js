@@ -92,7 +92,7 @@
   };
 
   // ---------------- campaigns ----------------
-  const AUD = { all_users: 'كل المستخدمين المسجلين', subscribers: 'المشتركون حاليًا', non_subscribers: 'الطلاب غير المشتركين', instructors: 'المحاضرون', legacy_all: 'كل مستخدمي المنصة القديمة', legacy_pending: 'مستخدمو المنصة القديمة الذين لم يفعّلوا حساباتهم', newsletter: 'مشتركو النشرة البريدية' };
+  const AUD = { all_users: 'كل المستخدمين المسجلين', all_students: 'كل طلاب المنصة', subscribers: 'المشتركون حاليًا', non_subscribers: 'الطلاب غير المشتركين', instructors: 'المحاضرون', legacy_all: 'كل مستخدمي المنصة القديمة', legacy_pending: 'مستخدمو المنصة القديمة الذين لم يفعّلوا حساباتهم', newsletter: 'مشتركو النشرة البريدية' };
   const ST = { draft: ['مسودة', 'mute'], sending: ['جارٍ الإرسال', 'info'], paused: ['متوقفة مؤقتًا', 'warn'], done: ['اكتملت', 'ok'] };
 
   // shared by «حملة إعادة التفعيل» and «حملات البريد»: a funnel (sent → opened → clicked → signed up → paid)
