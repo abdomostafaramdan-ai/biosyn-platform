@@ -92,7 +92,7 @@
   };
 
   // ---------------- campaigns ----------------
-  const AUD = { all_users: 'كل المستخدمين المسجلين', all_students: 'كل طلاب المنصة', subscribers: 'المشتركون حاليًا', non_subscribers: 'الطلاب غير المشتركين', instructors: 'المحاضرون', legacy_all: 'كل مستخدمي المنصة القديمة', legacy_pending: 'مستخدمو المنصة القديمة الذين لم يفعّلوا حساباتهم', newsletter: 'مشتركو النشرة البريدية' };
+  const AUD = { all_users: 'كل المستخدمين المسجلين', all_students: 'كل طلاب المنصة', subscribers: 'المشتركون حاليًا', non_subscribers: 'الطلاب غير المشتركين', instructors: 'المحاضرون', legacy_all: 'كل مستخدمي المنصة القديمة', legacy_pending: 'مستخدمو المنصة القديمة الذين لم يفعّلوا حساباتهم', newsletter: 'مشتركو النشرة البريدية', fawaterk: 'عملاء فواتيرك' };
   const ST = { draft: ['مسودة', 'mute'], sending: ['جارٍ الإرسال', 'info'], paused: ['متوقفة مؤقتًا', 'warn'], done: ['اكتملت', 'ok'] };
 
   // shared by «حملة إعادة التفعيل» and «حملات البريد»: a funnel (sent → opened → clicked → signed up → paid)
@@ -112,11 +112,11 @@
   };
 
   window.campaignsAdmin = async function (main) {
-    const [list, an] = await Promise.all([sb.get('email_campaigns', { select: '*', order: 'created_at.desc', limit: 200 }).catch(() => []), sb.rpc('campaign_analytics').then((r) => (Array.isArray(r) ? r : [])).catch(() => [])]);
+    const [list, an, failed] = await Promise.all([sb.get('email_campaigns', { select: '*', order: 'created_at.desc', limit: 200 }).catch(() => []), sb.rpc('campaign_analytics').then((r) => (Array.isArray(r) ? r : null)).catch(() => null)]).then(([l, a]) => [l, a || [], !a]);
     const A = Object.fromEntries(an.map((x) => [x.id, x])), sum = (k) => an.reduce((t, x) => t + Number(x[k] || 0), 0);
     main.innerHTML = D.panel('حملات البريد', `<p class="bx-hint" style="margin-top:0">اكتب رسالة واختر الجمهور ثم أرسلها. تُرسل الحملات بالتدريج يوميًا مع الدفعة اليومية (الساعة 10:13 الصبح)، ومجموع رسائل المنصة كلها ملتزم بالحد اليومي المضبوط في صفحة «حملة إعادة التفعيل». حملة إعادة التفعيل لها الأولوية، وتأخذ الحملات ما يتبقى. يُستبعد تلقائيًا كل من ألغى الاشتراك في الرسائل، وفي كل رسالة رابط لإلغاء الاشتراك.</p>
-      ${an.some((x) => Number(x.sent)) ? `<div style="margin:0 0 18px"><h4 style="margin:0 0 10px">نتائج كل الحملات</h4>${window.EmailStats.funnel([['أُرسلت', sum('sent')], ['فتحوا الرسالة', sum('opened')], ['ضغطوا الزر', sum('clicked')], ['عملوا حساب جديد', sum('new_accounts')], ['اشتروا بعدها', sum('purchases'), D.money(sum('revenue'))]])}${window.EmailStats.note}</div>` : ''}
-      ${D.table(['الحملة', 'الجمهور', 'الحالة', 'التقدم', 'فتحوا', 'ضغطوا', 'حسابات جديدة', 'اشتروا', ''], list.map((c) => { const x = A[c.id] || {}, sn = Number(x.sent || 0), pp = (n) => (sn ? ` <small class="bx-hint">${pc(Number(n || 0), sn)}٪</small>` : ''); return [`<b dir="auto">${esc(c.name)}</b><br><small class="bx-hint" dir="auto">${esc(c.subject)}</small>`, AUD[c.audience] || c.audience,
+      ${failed ? '<p class="bx-formmsg err" role="alert">تعذّر تحميل نتائج الحملات (الفتح والضغط والشراء). حدّث الصفحة للمحاولة مرة أخرى.</p>' : ''}${an.some((x) => Number(x.sent)) ? `<div style="margin:0 0 18px"><h4 style="margin:0 0 10px">نتائج كل الحملات</h4>${window.EmailStats.funnel([['أُرسلت', sum('sent')], ['فتحوا الرسالة', sum('opened')], ['ضغطوا الزر', sum('clicked')], ['عملوا حساب جديد', sum('new_accounts')], ['اشتروا بعدها', sum('purchases'), D.money(sum('revenue'))]])}${window.EmailStats.note}</div>` : ''}
+      ${D.table(['الحملة', 'الجمهور', 'الحالة', 'التقدم', 'فتحوا', 'ضغطوا', 'حسابات جديدة', 'اشتروا', ''], list.map((c) => { const x = A[c.id] || {}, sn = Number(x.sent || 0), pp = (n) => (sn ? ` <small class="bx-hint">${pc(Number(n || 0), sn)}٪</small>` : ''); return [`<div style="min-width:220px"><b dir="auto">${esc(c.name)}</b><br><small class="bx-hint" dir="auto">${esc(c.subject)}</small></div>`, AUD[c.audience] || c.audience,
         `<span class="bx-st bx-st-${(ST[c.status] || ['', 'mute'])[1]}">${(ST[c.status] || [c.status])[0]}</span>`, c.total ? `${c.sent} / ${c.total}` : '—',
         sn ? `${x.opened || 0}${pp(x.opened)}` : '—', sn ? `${x.clicked || 0}${pp(x.clicked)}` : '—', sn ? String(x.new_accounts || 0) : '—', sn ? `${x.purchases || 0}${Number(x.revenue) ? `<br><small class="bx-hint">${D.money(x.revenue)}</small>` : ''}` : '—',
         `<button class="bs-btn bs-btn-secondary bs-btn-sm" data-c="${c.id}">فتح</button>`]; }), 'لا توجد حملات بعد.')}`,
