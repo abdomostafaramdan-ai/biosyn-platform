@@ -133,6 +133,8 @@
 .ny-pay{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0 0;padding:0;list-style:none}.ny-pay li{background:var(--sf2);border-radius:8px;padding:3px 10px;font-size:13px;color:var(--ink)}
 .ny-box .ny-note{text-align:center}
 .ny-more{display:none;margin:16px auto 0}
+/* phones: the assistant button must not cover the order box or the sticky subscribe bar */
+@media(max-width:900px){.ny .bx-chat{display:none!important}.ny:has(.ny-bar.on) .bx-chat{display:flex!important;bottom:calc(84px + env(safe-area-inset-bottom))!important}}
 /* student feedback: real screenshots from the testimonials table */
 .ny-fb{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
 .ny-fbc{flex:0 0 min(82vw,320px);scroll-snap-align:start;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:0;overflow:hidden;cursor:zoom-in;aspect-ratio:3/4;display:flex;align-items:flex-start;justify-content:center}
