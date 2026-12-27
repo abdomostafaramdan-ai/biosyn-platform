@@ -7,7 +7,7 @@
   const hoursText = (secs) => { const m = Math.round(secs / 60); return m >= 60 ? `${Math.floor(m / 60)} ساعة${m % 60 ? ' و' + (m % 60) + ' دقيقة' : ''}` : `${m} دقيقة`; };
   const nextUrl = () => { const n = new URLSearchParams(location.search).get('next') || ''; return /^[a-z0-9-]+\.html(\?[\w=&%.-]*)?(#[a-z-]+)?$/i.test(n) ? n : 'account.html'; };
   // unlisted offer plans and the landing page that sells each one
-  const PROMO_PAGE = { 'newyear-2y': 'new-year.html' };
+  const PROMO_PAGE = { 'newyear-6m': 'new-year.html' };
   // Arabic number agreement for lectures: محاضرة واحدة / محاضرتان / 3-10 محاضرات / 11+ محاضرة (rec adds «مسجلة»)
   const lectN = (n, rec) => n === 1 ? 'محاضرة واحدة' + (rec ? ' مسجلة' : '') : n === 2 ? 'محاضرتان' + (rec ? ' مسجلتان' : '')
     : n % 100 >= 3 && n % 100 <= 10 ? n + ' محاضرات' + (rec ? ' مسجلة' : '') : n + ' محاضرة' + (rec ? ' مسجلة' : '');
@@ -373,7 +373,7 @@
     !pre && window.setMeta && setMeta(c.title + ' | Biosyn Eg', (c.summary || c.description || 'دورة مسجلة على منصة Biosyn Eg').slice(0, 160));
     const lects = (c.lectures || []).sort((a, b) => a.position - b.position);
     const total = lects.reduce((s, l) => s + (l.duration_seconds || 0), 0);
-    const [T, plans, subscribed, promo] = await Promise.all([courseInst(c), sb.get('plans', { select: '*', active: 'eq.true', listed: 'eq.true', order: 'duration_months' }).catch(() => []), hasSubscription(), sb.get('plans', { select: 'code,name,price_egp,intl_price,sale_ends', active: 'eq.true', listed: 'eq.false', sale_ends: 'gt.' + new Date().toISOString(), limit: 1 }).then((r) => r[0]).catch(() => null)]);
+    const [T, plans, subscribed, promo] = await Promise.all([courseInst(c), sb.get('plans', { select: '*', active: 'eq.true', listed: 'eq.true', order: 'duration_months' }).catch(() => []), hasSubscription(), sb.get('plans', { select: 'code,name,price_egp,intl_price,sale_ends', code: 'eq.newyear-6m', active: 'eq.true', sale_ends: 'gt.' + new Date().toISOString(), limit: 1 }).then((r) => r[0]).catch(() => null)]);
     const inst = T.map((t) => t.name).join('، ');
     const from = plans[0];
     const first = lects[0];
@@ -396,7 +396,7 @@
       </section>${aboutInst(T)}</div>
       <aside class="bs-enroll"><div class="bs-cover"><span aria-hidden="true" class="bs-wm bs-wm-brand"></span><span class="bs-cover-code">${esc(c.cover_code || c.title.slice(0, 2).toUpperCase())}</span>${c.cover_url ? `<img class="bs-cover-img" src="${esc(c.cover_url)}" alt="${esc(c.cover_alt || c.title)}" width="1280" height="720">` : ''}</div>
         <div class="bs-enroll-body"><div class="bs-enroll-access"><span>${subscribed ? 'اشتراكك ساري' : 'متاحة مع الاشتراك'}</span>${!subscribed && from ? `<b>تبدأ من ${priceTxt(from.price_egp, window.REGION_NOW, from.intl_price)} / ${from.duration_months === 1 ? 'شهريًا' : from.duration_months + ' أشهر'}</b>` : ''}</div>
-        ${cta}${!subscribed && promo && PROMO_PAGE[promo.code] ? `<a class="bx-offerbox" href="${PROMO_PAGE[promo.code]}?utm_source=course&amp;utm_medium=site&amp;utm_content=${esc(c.slug)}"><b>${esc(promo.name)}</b><span>كل الدورات المسجلة لمدة ${promo.code === 'newyear-2y' ? 'سنتين' : 'المدة كاملة'} بـ ${priceTxt(promo.price_egp, window.REGION_NOW, promo.intl_price)}، وتشمل أي دورة جديدة تُضاف.</span><em>العرض ينتهي ${esc(window.fmtDay ? window.fmtDay(promo.sale_ends) : '')} · اعرف التفاصيل</em></a>` : ''}
+        ${cta}${!subscribed && promo && PROMO_PAGE[promo.code] ? `<a class="bx-offerbox" href="${PROMO_PAGE[promo.code]}?utm_source=course&amp;utm_medium=site&amp;utm_content=${esc(c.slug)}"><b>${esc(promo.name)}</b><span>كل الدورات المسجلة لمدة ${promo.code === 'newyear-6m' ? '6 أشهر' : 'المدة كاملة'} بـ ${priceTxt(promo.price_egp, window.REGION_NOW, promo.intl_price)}، وتشمل أي دورة جديدة تُضاف.</span><em>العرض ينتهي ${esc(window.fmtDay ? window.fmtDay(promo.sale_ends) : '')} · اعرف التفاصيل</em></a>` : ''}
         <ul class="bs-checks bs-checks-sm"><li>${ICON_CHECK}<span>${lectN(lects.length, true)}${total ? ' (حوالي ' + esc(hoursText(total)) + ')' : ''}</span></li><li>${ICON_CHECK}<span>شهادة إتمام عند إنهاء الدورة</span></li><li>${ICON_CHECK}<span>مستوى ${LEVEL[c.level] || 'مبتدئ'} · بالعربية</span></li></ul></div></aside></div>
     ${subscribed ? '' : `<section class="bs-section" id="plans"><div class="bs-section-head"><div><h2>متاحة مع باقات العضوية</h2><p>باشتراك واحد، ادرس كل الدورات المسجلة على المنصة</p></div></div><div class="bs-plans">${plans.map(() => '<template-slot></template-slot>').join('')}</div></section>`}`;
     // plan cards: reuse the design markup, filled by app.js's hydratePlans() (called again here)
