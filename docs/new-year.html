@@ -116,10 +116,28 @@
 }
 @media(max-width:560px){.ny-courses{grid-template-columns:1fr}.ny-btns .ny-btn{width:100%}.ny-cd b{font-size:24px}.ny-hd a.ny-wa{display:none}}
 @media(prefers-reduced-motion:reduce){.ny *{transition:none!important}}
+/* order box: length, price and both ways to subscribe in one place */
+.ny-g{grid-template-areas:"h box" "h2 box";grid-template-rows:auto 1fr;row-gap:18px}.ny-h{grid-area:h;align-self:end}.ny-h2{grid-area:h2;align-self:start}.ny-box{grid-area:box;padding:22px;text-align:start;scroll-margin-top:84px}
+.ny-hero h1{margin:18px 0 0;font-size:clamp(28px,4.3vw,50px)}.ny-nw{white-space:nowrap}.ny-try{margin:20px 0 0;color:var(--mu)}.ny-try a{color:var(--lime);font-weight:600;text-underline-offset:4px}
+.ny-cdr{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}.ny-cdr>span{font-size:15px;font-weight:600}
+.ny-cdr .ny-cd{gap:6px}.ny-cdr .ny-cd div{min-width:52px;padding:6px 2px;text-align:center;border-radius:12px}.ny-cdr .ny-cd b{font-size:21px}.ny-cdr .ny-cd small{font-size:11.5px;display:block;line-height:1.3}
+.ny-opts{display:grid;gap:10px}
+.ny-opt{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid var(--ln);border-radius:16px;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.ny-opt:hover{border-color:var(--mu)}.ny-opt:has(input:checked){border-color:var(--lime);background:rgba(198,248,74,.08)}.ny-opt:has(input:focus-visible){outline:2px solid var(--lime);outline-offset:3px}
+.ny-opt input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;border:2px solid var(--mu);border-radius:50%;outline:0}.ny-opt input:checked{border:7px solid var(--lime);background:var(--bg)}
+.ny-od b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:18px;font-weight:600;line-height:1.5}.ny-od em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--bg);background:var(--lime);border-radius:999px;padding:1px 10px}
+.ny-od small{display:block;color:var(--mu);font-size:13.5px;line-height:1.6}.ny-op{text-align:end;white-space:nowrap}.ny-op b{display:block;font-size:19px;font-weight:700;line-height:1.5}.ny-op s{color:#9a9fd0;font-size:13.5px}
+.ny-opt:has(input:checked) .ny-op b{color:var(--lime)}
+.ny-box .ny-btn{width:100%;margin-top:14px}.ny-box .ny-btn.wa{margin-top:10px}
+.ny-btn.wa{gap:8px;background:transparent;border:1.5px solid #2fbf71;color:#7ff0b0}.ny-btn.wa:hover{background:rgba(47,191,113,.12)}
+.ny-pay{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px 0 0;padding:0;list-style:none}.ny-pay li{background:var(--sf2);border-radius:8px;padding:3px 10px;font-size:13px;color:var(--ink)}
+.ny-box .ny-note{text-align:center}
+.ny-more{display:none;margin:16px auto 0}
 /* student feedback: real screenshots from the testimonials table */
 .ny-fb{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
 .ny-fbc{flex:0 0 min(82vw,320px);scroll-snap-align:start;background:#fff;border:1px solid var(--ln);border-radius:16px;padding:0;overflow:hidden;cursor:zoom-in;aspect-ratio:3/4;display:flex;align-items:flex-start;justify-content:center}
 .ny-fbc img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+.ny-fbc:not(.ny-fbt){aspect-ratio:1/1}
 .ny-fbc:hover{border-color:var(--lime)}
 .ny-fbt{background:var(--sf);color:var(--ink);cursor:default;padding:22px;flex-direction:column;gap:12px;aspect-ratio:auto}
 .ny-fbt q{font-size:16px;line-height:1.9}.ny-fbt b{color:var(--lime)}.ny-fbt small{color:var(--mu)}
@@ -154,7 +172,12 @@
 .ny-rem small{color:var(--mu);font-size:13px}
 .ny-remmsg{font-size:15px;min-height:1em}.ny-remmsg.ok{color:var(--lime)}.ny-remmsg.err{color:#ff8b8b}
 @media(max-width:900px){.ny-who{grid-template-columns:repeat(2,minmax(0,1fr))}.ny-rem{grid-template-columns:1fr}}
-@media(max-width:560px){.ny-who{grid-template-columns:1fr}.ny-rem{padding:20px}}
+@media(max-width:900px){.ny-g{grid-template-areas:"h" "box" "h2";grid-template-rows:none;gap:18px}.ny-hero{padding:22px 0 40px}
+ .ny-ins{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}.ny-in1{flex:0 0 150px;scroll-snap-align:start}}
+@media(max-width:560px){.ny-hero h1{font-size:27px;margin-top:12px}.ny-pill{font-size:13px;padding:4px 14px 4px 6px}.ny-hd .ny-w{height:54px}.ny-box{padding:16px;border-radius:22px;scroll-margin-top:66px}
+ .ny-cdr{gap:8px;margin-bottom:12px}.ny-cdr>span{font-size:13.5px}.ny-cdr .ny-cd div{min-width:44px;padding:4px 2px}.ny-cdr .ny-cd b{font-size:18px}.ny-opts{gap:8px}.ny-opt{padding:9px 12px;gap:10px}.ny-od b{font-size:16.5px}.ny-od small{font-size:12.5px}.ny-op b{font-size:17px}
+ .ny-courses:not(.all) .ny-course:nth-child(n+7){display:none}.ny-more:not([hidden]){display:flex}
+ .ny-who{grid-template-columns:1fr}.ny-rem{padding:20px}}
 </style></head>
 <body data-page="newyear" class="ny">
 <header class="ny-hd"><div class="ny-w"><a href="index.html" aria-label="Biosyn Eg الرئيسية"><img src="img/biosyn-logo.webp?v=040d271b" alt="Biosyn Eg" width="109" height="34"></a>
@@ -162,75 +185,39 @@
 
 <main>
 <section class="ny-hero"><div class="ny-w ny-g">
- <div>
+ <div class="ny-h">
   <span class="ny-pill"><b>عرض رأس السنة</b>متاح حتى 1 يناير 2027</span>
-  <h1><span data-h1p>499</span> <span data-h1c>جنيهًا</span> تفتح لك كل الدورات لمدة 6 أشهر</h1>
-  <p class="ny-lead"><span data-ncourses>15</span> دورة مسجلة في المعلوماتية الحيوية والبيولوجيا الجزيئية والبحث السريري والبرمجة، وشهادة لكل دورة تنهيها. شاهد المحاضرة الأولى مجانًا، ثم قرّر.</p>
-  <div class="ny-btns"><button type="button" class="ny-btn pri" data-buy>ابدأ 6 أشهر الآن</button><a class="ny-btn sec" href="#courses" data-freecta>شاهد أول محاضرة مجانًا</a></div>
+  <h1>كل الدورات المسجلة <span class="ny-nw">لمدة 6 أشهر</span> <span class="ny-nw">بـ <span data-h1p>499</span> <span data-h1c>جنيهًا</span></span></h1>
   <p class="ny-match" data-match hidden></p>
-  <ul class="ny-trust"><li><b>+20,000</b> طالب</li><li><b data-ncourses>15</b> دورة مسجلة</li><li>طلاب من <b>7</b> دول</li><li>شهادات برمز تحقق</li></ul>
  </div>
- <div class="ny-card" aria-label="تفاصيل العرض">
-  <span class="ny-tag">الأنسب لإنهاء أكثر من دورة</span>
-  <div class="ny-price"><b data-price>499</b><span data-cur>جنيه</span></div>
-  <p class="ny-was">بدلًا من <s data-was>1,499 جنيه</s></p>
-  <p class="ny-dur">كل الدورات المسجلة لمدة 6 أشهر</p>
-  <p class="ny-pm">أي حوالي <span data-pm>83 جنيهًا</span> في الشهر، تُدفع مرة واحدة<span data-pcw hidden>، وأقل من <span data-pc>167 جنيهًا</span> للدورة الواحدة</span></p>
+ <div class="ny-card ny-box" id="plans">
   <div data-live>
-   <p class="ny-cdl">ينتهي العرض بعد</p>
-   <div class="ny-cd" aria-live="off"><div><b data-d>0</b><small>يوم</small></div><div><b data-h>0</b><small>ساعة</small></div><div><b data-m>0</b><small>دقيقة</small></div><div><b data-s>0</b><small>ثانية</small></div></div>
-   <button type="button" class="ny-btn pri" data-buy><span>اشترك الآن بـ <span data-price>499</span> <span data-cur>جنيه</span></span></button>
-   <p class="ny-note">الدفع بإنستاباي أو فودافون كاش أو البطاقة البنكية أو فوري. لا يوجد تجديد تلقائي.</p>
-   <p class="ny-note"><a href="#plans">خيارات أخرى: شهر واحد أو سنتان</a></p>
+   <div class="ny-cdr"><span>ينتهي بعد</span><div class="ny-cd" aria-live="off"><div><b data-d>0</b><small>يوم</small></div><div><b data-h>0</b><small>ساعة</small></div><div><b data-m>0</b><small>دقيقة</small></div><div><b data-s>0</b><small>ثانية</small></div></div></div>
+   <div class="ny-opts" role="radiogroup" aria-label="اختر مدة الاشتراك">
+   <label class="ny-opt"><input type="radio" name="ny-plan" value="newyear-6m" checked><span class="ny-od"><b>6 أشهر<em>نرشّحها لك</em></b><small>حوالي <span data-mv="newyear-6m">83 جنيهًا</span> في الشهر</small></span><span class="ny-op"><b data-pv="newyear-6m">499 جنيهًا</b><s data-wv="newyear-6m">1,499 جنيهًا</s></span></label>
+   <label class="ny-opt"><input type="radio" name="ny-plan" value="newyear-1m"><span class="ny-od"><b>شهر واحد</b><small>لإنهاء دورة قصيرة أو تجربة المنصة</small></span><span class="ny-op"><b data-pv="newyear-1m">149 جنيهًا</b><s data-wv="newyear-1m">349 جنيهًا</s></span></label>
+   <label class="ny-opt"><input type="radio" name="ny-plan" value="newyear-2y"><span class="ny-od"><b>سنتان</b><small>24 شهرًا بثمن الباقة السنوية</small></span><span class="ny-op"><b data-pv="newyear-2y">2,499 جنيهًا</b><s data-wv="newyear-2y">4,998 جنيهًا</s></span></label>
+   </div>
   </div>
   <div class="ny-over" data-over hidden>انتهى عرض رأس السنة. يمكنك الاشتراك في الباقات الحالية من صفحة الأسعار.</div>
+  <button type="button" class="ny-btn pri" data-buy><span>اشترك الآن بـ <span data-sp>499 جنيهًا</span></span></button>
+  <a class="ny-btn wa" data-waorder data-live href="https://wa.me/201069151456" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.3-.4.700-1.300.1-.2 0-.3 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.700.3c-.3.3-1 1-1 2.300s1 2.700 1.100 2.900c.1.2 2 3 4.800 4.200 1.800.8 2.500.8 3.400.700.5-.1 1.500-.600 1.700-1.200.2-.600.2-1.100.2-1.200-.1-.1-.3-.2-.5-.3Z"/></svg><span>اشترك عبر واتساب</span></a>
+  <ul class="ny-pay" aria-label="طرق الدفع"><li>إنستاباي</li><li>فودافون كاش</li><li>Visa / Mastercard</li><li>فوري</li></ul>
+  <p class="ny-note">دفعة واحدة، ولا يوجد تجديد تلقائي.</p>
+ </div>
+ <div class="ny-h2">
+  <p class="ny-lead"><span data-ncourses>15</span> دورة في المعلوماتية الحيوية والبيولوجيا الجزيئية والبحث السريري والبرمجة، بشرح عربي وشهادة لكل دورة تنهيها.</p>
+  <ul class="ny-trust"><li><b>+20,000</b> طالب</li><li><b data-ncourses>15</b> دورة مسجلة</li><li>طلاب من <b>7</b> دول</li><li>شهادات برمز تحقق</li></ul>
+  <p class="ny-try">لست متأكدًا؟ <a href="#courses" data-freecta>شاهد المحاضرة الأولى من أي دورة مجانًا</a></p>
  </div>
 </div></section>
 
-<section class="ny-s" id="for-who"><div class="ny-w">
- <div class="ny-sh"><h2>لمن هذا العرض؟</h2><p class="ny-lead">الدورات مصممة لطلاب وخريجي الكليات العلمية والطبية، ولكل من يبدأ في البحث العلمي.</p></div>
- <div class="ny-who">
-  <div><h3>الصيدلة والطب وطب الأسنان</h3><p>البحث السريري وتصميم الدراسات، وأساسيات المناعة، ومعامل الحقن المجهري (IVF).</p></div>
-  <div><h3>العلوم والزراعة والتكنولوجيا الحيوية</h3><p>البيولوجيا الجزيئية، والوراثة والهندسة الوراثية، والميكروبيولوجيا.</p></div>
-  <div><h3>الباحثون وطلاب الدراسات العليا</h3><p>منهجية البحث، وقراءة الأوراق العلمية وفهمها، وتصميم الدراسة قبل البدء فيها.</p></div>
-  <div><h3>المعلوماتية الحيوية واكتشاف الأدوية</h3><p>تحليل البيانات البيولوجية بالبرمجة، والبيولوجيا الحاسوبية، والالتحام الجزيئي (Molecular Docking).</p></div>
- </div>
-</div></section>
-
-<section class="ny-s" id="plans" style="padding-top:0"><div class="ny-w">
- <div class="ny-sh"><h2>اختر المدة التي تناسبك</h2><p class="ny-lead">المحتوى واحد في الخيارات الثلاثة: كل الدورات المسجلة وشهاداتها. الفرق في المدة فقط.</p></div>
- <div class="ny-cmp ny-pick">
-  <div><h3>شهر واحد</h3><b data-pv="newyear-1m">149 جنيهًا</b><span>بدلًا من <s data-wv="newyear-1m">349 جنيهًا</s></span><small>مناسب لإنهاء دورة قصيرة أو تجربة المنصة.</small><button type="button" class="ny-btn sec" data-buy="newyear-1m">اختر شهرًا</button></div>
-  <div class="best"><em>نرشّحها لك</em><h3>6 أشهر</h3><b data-pv="newyear-6m">499 جنيهًا</b><span>بدلًا من <s data-wv="newyear-6m">1,499 جنيهًا</s></span><small>حوالي <span data-mv="newyear-6m">83 جنيهًا</span> في الشهر، ووقت كافٍ لإنهاء عدة دورات بهدوء.</small><button type="button" class="ny-btn pri" data-buy="newyear-6m">اختر 6 أشهر</button></div>
-  <div><h3>سنتان</h3><b data-pv="newyear-2y">2,499 جنيهًا</b><span>بدلًا من <s data-wv="newyear-2y">4,998 جنيهًا</s></span><small>للتعلّم الطويل: 24 شهرًا بثمن الباقة السنوية.</small><button type="button" class="ny-btn sec" data-buy="newyear-2y">اختر سنتين</button></div>
- </div>
- <p class="ny-note" style="font-size:15px;margin-top:18px">تعود الأسعار إلى قيمتها الأصلية بعد انتهاء العرض. لديك اشتراك سارٍ؟ يمكنك الترقية إلى مدة أطول، وتبدأ المدة الجديدة بعد انتهاء اشتراكك الحالي.</p>
-</div></section>
-
-<section class="ny-s" style="padding-top:0"><div class="ny-w">
- <div class="ny-sh"><h2>ماذا يشمل اشتراكك؟</h2></div>
- <div class="ny-gets">
-  <div class="ny-get"><h3>كل الدورات المسجلة</h3><p>وصول كامل لجميع الدورات المسجلة على المنصة طوال مدة اشتراكك، بدون حد لعدد الدورات.</p></div>
-  <div class="ny-get"><h3>كل دورة جديدة مشمولة</h3><p>أي دورة مسجلة جديدة تُضاف إلى المنصة خلال مدة اشتراكك تُفتح لك تلقائيًا، بدون أي رسوم إضافية.</p></div>
-  <div class="ny-get"><h3>شهادة لكل دورة</h3><p>شهادة إتمام برمز تحقق عند إنهاء كل دورة، تضيفها إلى LinkedIn وسيرتك الذاتية.</p></div>
-  <div class="ny-get"><h3>اسأل المحاضر</h3><p>أرسل أسئلتك عن محتوى الدورة إلى المحاضر مباشرة من صفحة الدورة.</p></div>
-  <div class="ny-get"><h3>تعلّم بالعربية وبالسرعة التي تناسبك</h3><p>شرح باللغة العربية، وتشاهد من الهاتف أو الكمبيوتر في أي وقت.</p></div>
-  <div class="ny-get"><h3>دفعة واحدة بلا تجديد تلقائي</h3><p>تدفع مرة واحدة فقط، ولا يُخصم منك أي مبلغ آخر عند انتهاء المدة.</p></div>
- </div>
-</div></section>
-
-<section class="ny-s" id="instructors" style="padding-top:0" hidden><div class="ny-w">
- <div class="ny-sh"><h2>تتعلم مع باحثين وأكاديميين</h2><p class="ny-lead">محاضرون من جامعات ومراكز بحثية في مصر وأوروبا والصين.</p></div>
- <div class="ny-ins" data-ins></div>
-</div></section>
-
-<section class="ny-s" id="feedback" style="padding-top:0" hidden><div class="ny-w">
+<section class="ny-s" id="feedback" hidden><div class="ny-w">
  <div class="ny-sh"><h2>آراء طلابنا</h2><p class="ny-lead">رسائل حقيقية أرسلها لنا طلاب درسوا على Biosyn Eg. اضغط على أي رسالة لتكبيرها.</p></div>
  <div class="ny-fb" data-fb tabindex="0" aria-label="آراء الطلاب"></div>
  <div class="ny-fbn"><button type="button" data-fbm="1" aria-label="الرأي التالي">‹</button><button type="button" data-fbm="-1" aria-label="الرأي السابق">›</button></div>
 </div></section>
 <dialog class="ny-lb" data-lb aria-label="رأي طالب"><img alt="" data-lbi><div class="ny-lbb"><button type="button" data-lbm="1" aria-label="التالي">‹</button><button type="button" data-lbx>إغلاق</button><button type="button" data-lbm="-1" aria-label="السابق">›</button></div></dialog>
-
 <section class="ny-s" id="courses" style="padding-top:0"><div class="ny-w">
  <div class="ny-sh"><h2>الدورات المشمولة في الاشتراك</h2><p class="ny-lead">في المعلوماتية الحيوية والبيولوجيا الجزيئية والبحث السريري والبرمجة وغيرها. اختر أي دورة وشاهد محاضرتها الأولى مجانًا قبل أن تشترك.</p></div>
  <div class="ny-courses" data-courses>
@@ -250,30 +237,41 @@
   <a class="ny-course" href="course-python-in-bioinformatics.html"><b>Python in Bioinformatics</b><span>6 محاضرات</span></a>
   <a class="ny-course" href="course-r-language-in-bioinformatics.html"><b>R Language in Bioinformatics</b><span>6 محاضرات</span></a>
  </div>
+ <button type="button" class="ny-btn sec ny-more" data-more hidden>اعرض كل الدورات</button>
  <p class="ny-new"><b>وأي دورة جديدة تُضاف خلال اشتراكك تصبح متاحة لك تلقائيًا</b>، بدون أن تدفع شيئًا إضافيًا.</p>
 </div></section>
-
-<section class="ny-s" style="padding-top:0"><div class="ny-w">
- <div class="ny-sh"><h2>كيف تحصل على العرض؟</h2></div>
- <ol class="ny-steps">
-  <li><h3>أنشئ حسابك</h3><p>بالبريد الإلكتروني أو بحساب Google في أقل من دقيقة. لديك حساب؟ سجّل الدخول فقط.</p></li>
-  <li><h3>اختر المدة وادفع مرة واحدة</h3><p>بإنستاباي أو فودافون كاش أو البطاقة البنكية أو فوري. عند التحويل اليدوي، ارفع صورة التحويل من صفحة الدفع.</p></li>
-  <li><h3>ابدأ المشاهدة</h3><p>يُفعَّل اشتراكك تلقائيًا بعد الدفع الإلكتروني، وبعد مراجعة الفريق للتحويل اليدوي، ثم تبدأ بأي دورة تختارها.</p></li>
- </ol>
-</div></section>
-
-<section class="ny-s" id="remind" style="padding-top:0" data-live><div class="ny-w">
- <div class="ny-rem">
-  <div><h2>لست مستعدًا الآن؟</h2><p>اترك بريدك وسنذكّرك قبل انتهاء العرض بثلاثة أيام، ثم قبل انتهائه بيوم. لن نرسل لك شيئًا غير ذلك عن هذا العرض.</p></div>
-  <form data-rem novalidate>
-   <label class="bx-sr" for="rem-e">البريد الإلكتروني</label><input id="rem-e" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@example.com" required>
-   <label class="bx-sr" for="rem-p">رقم واتساب (اختياري)</label><input id="rem-p" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="رقم واتساب (اختياري)">
-   <button type="submit" class="ny-btn sec">ذكّرني قبل انتهاء العرض</button>
-   <span class="ny-remmsg" role="status" aria-live="polite" data-remmsg></span>
-  </form>
+<section class="ny-s"><div class="ny-w">
+ <div class="ny-sh"><h2>ماذا يشمل اشتراكك؟</h2></div>
+ <div class="ny-gets">
+  <div class="ny-get"><h3>كل الدورات المسجلة</h3><p>وصول كامل لجميع الدورات المسجلة على المنصة طوال مدة اشتراكك، بدون حد لعدد الدورات.</p></div>
+  <div class="ny-get"><h3>كل دورة جديدة مشمولة</h3><p>أي دورة مسجلة جديدة تُضاف إلى المنصة خلال مدة اشتراكك تُفتح لك تلقائيًا، بدون أي رسوم إضافية.</p></div>
+  <div class="ny-get"><h3>شهادة لكل دورة</h3><p>شهادة إتمام برمز تحقق عند إنهاء كل دورة، تضيفها إلى LinkedIn وسيرتك الذاتية.</p></div>
+  <div class="ny-get"><h3>اسأل المحاضر</h3><p>أرسل أسئلتك عن محتوى الدورة إلى المحاضر مباشرة من صفحة الدورة.</p></div>
+  <div class="ny-get"><h3>تعلّم بالعربية وبالسرعة التي تناسبك</h3><p>شرح باللغة العربية، وتشاهد من الهاتف أو الكمبيوتر في أي وقت.</p></div>
+  <div class="ny-get"><h3>دفعة واحدة بلا تجديد تلقائي</h3><p>تدفع مرة واحدة فقط، ولا يُخصم منك أي مبلغ آخر عند انتهاء المدة.</p></div>
  </div>
 </div></section>
-
+<section class="ny-s" style="padding-top:0"><div class="ny-w">
+ <div class="ny-sh"><h2>ثلاث خطوات وتبدأ</h2></div>
+ <ol class="ny-steps">
+  <li><h3>اختر المدة</h3><p>6 أشهر أو شهر أو سنتان. المحتوى واحد في الخيارات الثلاثة، والفرق في المدة فقط.</p></li>
+  <li><h3>أنشئ حسابك وادفع</h3><p>بإنستاباي أو فودافون كاش أو البطاقة أو فوري. وإذا كان واتساب أسهل لك، فراسلنا وسنكمل معك الخطوات.</p></li>
+  <li><h3>ابدأ المشاهدة</h3><p>يُفعَّل اشتراكك تلقائيًا بعد الدفع الإلكتروني، وبعد مراجعة الفريق للتحويل اليدوي.</p></li>
+ </ol>
+</div></section>
+<section class="ny-s" id="instructors" style="padding-top:0" hidden><div class="ny-w">
+ <div class="ny-sh"><h2>تتعلم مع باحثين وأكاديميين</h2><p class="ny-lead">محاضرون من جامعات ومراكز بحثية في مصر وأوروبا والصين.</p></div>
+ <div class="ny-ins" data-ins></div>
+</div></section>
+<section class="ny-s" id="for-who" style="padding-top:0"><div class="ny-w">
+ <div class="ny-sh"><h2>لمن هذا العرض؟</h2><p class="ny-lead">الدورات مصممة لطلاب وخريجي الكليات العلمية والطبية، ولكل من يبدأ في البحث العلمي.</p></div>
+ <div class="ny-who">
+  <div><h3>الصيدلة والطب وطب الأسنان</h3><p>البحث السريري وتصميم الدراسات، وأساسيات المناعة، ومعامل الحقن المجهري (IVF).</p></div>
+  <div><h3>العلوم والزراعة والتكنولوجيا الحيوية</h3><p>البيولوجيا الجزيئية، والوراثة والهندسة الوراثية، والميكروبيولوجيا.</p></div>
+  <div><h3>الباحثون وطلاب الدراسات العليا</h3><p>منهجية البحث، وقراءة الأوراق العلمية وفهمها، وتصميم الدراسة قبل البدء فيها.</p></div>
+  <div><h3>المعلوماتية الحيوية واكتشاف الأدوية</h3><p>تحليل البيانات البيولوجية بالبرمجة، والبيولوجيا الحاسوبية، والالتحام الجزيئي (Molecular Docking).</p></div>
+ </div>
+</div></section>
 <section class="ny-s" style="padding-top:0"><div class="ny-w">
  <div class="ny-sh"><h2>أسئلة شائعة</h2></div>
  <div class="ny-faq">
@@ -288,17 +286,27 @@
   <details><summary>متى ينتهي العرض؟</summary><p>يوم الجمعة 1 يناير 2027 الساعة 11:59 مساءً بتوقيت القاهرة، وبعدها تعود الأسعار إلى قيمتها الأصلية: 349 جنيهًا للشهر، و1,499 جنيهًا لستة أشهر.</p></details>
  </div>
 </div></section>
-
+<section class="ny-s" id="remind" style="padding-top:0" data-live><div class="ny-w">
+ <div class="ny-rem">
+  <div><h2>لست مستعدًا الآن؟</h2><p>اترك بريدك وسنذكّرك قبل انتهاء العرض بثلاثة أيام، ثم قبل انتهائه بيوم. لن نرسل لك شيئًا غير ذلك عن هذا العرض.</p></div>
+  <form data-rem novalidate>
+   <label class="bx-sr" for="rem-e">البريد الإلكتروني</label><input id="rem-e" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@example.com" required>
+   <label class="bx-sr" for="rem-p">رقم واتساب (اختياري)</label><input id="rem-p" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="رقم واتساب (اختياري)">
+   <button type="submit" class="ny-btn sec">ذكّرني قبل انتهاء العرض</button>
+   <span class="ny-remmsg" role="status" aria-live="polite" data-remmsg></span>
+  </form>
+ </div>
+</div></section>
 <section class="ny-final"><div class="ny-w">
  <h2>ابدأ 2027 بأول دورة تنهيها</h2>
- <p class="ny-lead">6 أشهر من كل الدورات المسجلة بدفعة واحدة، بلا تجديد تلقائي.</p>
- <div class="ny-btns"><button type="button" class="ny-btn pri" data-buy>ابدأ 6 أشهر الآن</button><a class="ny-btn sec" href="https://wa.me/201069151456?text=%D9%84%D8%AF%D9%8A%20%D8%B3%D8%A4%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%B9%D8%B1%D8%B6%20%D8%B1%D8%A3%D8%B3%20%D8%A7%D9%84%D8%B3%D9%86%D8%A9" rel="noopener" data-wa>اسألنا على واتساب</a></div>
+ <p class="ny-lead">ينتهي العرض يوم الجمعة 1 يناير، الساعة 11:59 مساءً بتوقيت القاهرة، ثم تعود الأسعار إلى قيمتها الأصلية.</p>
+ <div class="ny-btns"><button type="button" class="ny-btn pri" data-buy><span>اشترك الآن بـ <span data-sp>499 جنيهًا</span></span></button><a class="ny-btn wa" data-waorder href="https://wa.me/201069151456" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.3-.4.700-1.300.1-.2 0-.3 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.700.3c-.3.3-1 1-1 2.300s1 2.700 1.100 2.900c.1.2 2 3 4.800 4.200 1.800.8 2.500.8 3.400.700.5-.1 1.500-.600 1.700-1.200.2-.600.2-1.100.2-1.200-.1-.1-.3-.2-.5-.3Z"/></svg><span>اشترك عبر واتساب</span></a></div>
 </div></section>
 </main>
 
 <footer class="ny-ft"><div class="ny-w"><span>Biosyn Eg · biosyneg.com</span><span><a href="terms.html">الشروط والأحكام</a> · <a href="refund.html">سياسة الاسترداد</a> · <a href="privacy.html">سياسة الخصوصية</a></span></div></footer>
 
-<div class="ny-bar" data-bar><div><b><span data-price>499</span> <span data-cur>جنيه</span></b><small>6 أشهر · حتى 1 يناير</small></div><button type="button" class="ny-btn pri" data-buy>اشترك الآن</button></div>
+<div class="ny-bar" data-bar><div><b data-sp>499 جنيهًا</b><small><span data-sn>6 أشهر</span> · باقٍ <span data-left></span></small></div><button type="button" class="ny-btn pri" data-buy>اشترك الآن</button></div>
 
 <script src="js/config.js?v=2a4e37f1"></script>
 <script src="js/i18n.js?v=2da1ed97"></script>
@@ -320,22 +328,25 @@
     'newyear-6m': { name: 'عرض رأس السنة: 6 أشهر', price_egp: 499, intl_price: 35, m: 6, ref: 'semiannual', times: 1, note: 'اشتراك لمدة 6 أشهر في كل الدورات المسجلة.' },
     'newyear-2y': { name: 'عرض رأس السنة: سنتان بسعر سنة', price_egp: 2499, intl_price: 200, m: 24, ref: 'annual', times: 2, note: 'اشتراك لمدة 24 شهرًا في كل الدورات المسجلة.' } };
   var REF = { monthly: { price_egp: 349, intl_price: 20 }, semiannual: { price_egp: 1499, intl_price: 100 }, annual: { price_egp: 2499, intl_price: 200 } };
-  var over = false, lastR = null;
+  var over = false, lastR = null, sel = CODE, curR = null;
+  { var qp = new URLSearchParams(location.search).get('plan'); if (qp && OFF['newyear-' + qp]) sel = 'newyear-' + qp; }
   var esc = function (v) { return window.esc ? window.esc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
 
   // countdown to the end of 1 January 2027 (Cairo)
   function tick() {
     var t = Math.floor((END - Date.now()) / 1000);
     if (t <= 0) { over = true; q('[data-live]').forEach(function (e) { e.hidden = true; }); q('[data-over]').forEach(function (e) { e.hidden = false; }); q('[data-bar]').forEach(function (e) { e.classList.remove('on'); });
-      q('[data-buy]').forEach(function (b) { b.textContent = 'تصفّح الباقات الحالية'; }); q('.ny-pill').forEach(function (e) { e.lastChild.textContent = 'انتهى العرض'; }); return; }
+      q('[data-buy]').forEach(function (b) { b.textContent = 'تصفّح الباقات الحالية'; }); q('[data-waorder]').forEach(function (b) { b.hidden = true; }); q('.ny-pill').forEach(function (e) { e.lastChild.textContent = 'انتهى العرض'; }); return; }
     var set = function (k, v) { q('[data-' + k + ']').forEach(function (e) { e.textContent = v; }); };
     set('d', Math.floor(t / 86400)); set('h', Math.floor(t % 86400 / 3600)); set('m', Math.floor(t % 3600 / 60)); set('s', t % 60);
+var un = function (n, one, two, few, many) { return n === 1 ? one : n === 2 ? two : n + ' ' + (n <= 10 ? few : many); };
+    set('left', t >= 86400 ? un(Math.floor(t / 86400), 'يوم واحد', 'يومان', 'أيام', 'يومًا') : t >= 3600 ? un(Math.floor(t / 3600), 'ساعة واحدة', 'ساعتان', 'ساعات', 'ساعة') : un(Math.max(1, Math.floor(t / 60)), 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة'));
     setTimeout(tick, 1000);
   }
   tick();
 
   // sticky buy bar on phones once the hero card scrolls away
-  var bar = document.querySelector('[data-bar]'), card = document.querySelector('.ny-card');
+  var bar = document.querySelector('[data-bar]'), card = document.querySelector('.ny-box .ny-btn');
   if ('IntersectionObserver' in window && bar && card) new IntersectionObserver(function (es) { bar.classList.toggle('on', !es[0].isIntersecting && !over); }).observe(card);
 
   // prices in the visitor's currency (Egypt: the EGP price; elsewhere the plan's international price)
@@ -344,23 +355,33 @@
     var eg = R.currency === 'EGP', cur = eg ? 'جنيه' : window.curOf(R);
     var p = window.itemPrice(plan.price_egp, plan.intl_price, R);
     var unit = function (n) { return eg ? arUnit(n) : cur; };
-    q('[data-price],[data-h1p]').forEach(function (e) { e.textContent = fmt(p); });
+    q('[data-h1p]').forEach(function (e) { e.textContent = fmt(p); });
     q('[data-h1c]').forEach(function (e) { e.textContent = unit(p); });
-    q('[data-cur]').forEach(function (e) { e.textContent = cur; });
-    q('[data-was]').forEach(function (e) { e.textContent = fmt(window.itemPrice(REF.semiannual.price_egp, REF.semiannual.intl_price, R)) + ' ' + cur; });
-    q('[data-pm]').forEach(function (e) { var m = Math.round(p / 6); e.textContent = fmt(m) + ' ' + unit(m); });
     lastR = R;
-    if (plan._n > 1) { var pc = Math.ceil(p / plan._n / 10) * 10; q('[data-pc]').forEach(function (e) { e.textContent = fmt(pc) + ' ' + unit(pc); }); q('[data-pcw]').forEach(function (e) { e.hidden = false; }); }
     Object.keys(OFF).forEach(function (c) {
       var o = OFF[c], v = window.itemPrice(o.price_egp, o.intl_price, R), w = window.itemPrice(REF[o.ref].price_egp, REF[o.ref].intl_price, R) * o.times, mm = Math.round(v / o.m);
       q('[data-pv="' + c + '"]').forEach(function (e) { e.textContent = fmt(v) + ' ' + unit(v); });
       q('[data-wv="' + c + '"]').forEach(function (e) { e.textContent = fmt(w) + ' ' + unit(w); });
+      o.txt = fmt(v) + ' ' + unit(v);
       q('[data-mv="' + c + '"]').forEach(function (e) { e.textContent = fmt(mm) + ' ' + unit(mm); });
     });
+    picked();
   }
 
+  // the chosen length drives every price, button and WhatsApp message on the page
+  var LEN = { 'newyear-1m': 'شهر واحد', 'newyear-6m': '6 أشهر', 'newyear-2y': 'سنتان' };
+  function picked() {
+    var o = OFF[sel], t = o.txt || fmt(o.price_egp) + ' ' + arUnit(o.price_egp);
+    q('input[name="ny-plan"]').forEach(function (r) { r.checked = r.value === sel; });
+    q('[data-sp]').forEach(function (e) { e.textContent = t; });
+    q('[data-sn]').forEach(function (e) { e.textContent = LEN[sel]; });
+    q('[data-waorder]').forEach(function (a) { a.href = 'https://wa.me/201069151456?text=' + encodeURIComponent('مرحبًا، أريد الاشتراك في عرض رأس السنة: ' + LEN[sel] + ' بـ ' + t); });
+  }
+  q('input[name="ny-plan"]').forEach(function (r) { r.addEventListener('change', function () { sel = r.value; picked(); window.track && track('plan_pick', { id: sel }); }); });
+  picked();
+
   function buy(code) {
-    var c = OFF[code] ? code : CODE, o = OFF[c];
+    var c = OFF[code] ? code : sel, o = OFF[c];
     window.track && track('begin_offer', { item: o.name, id: c });
     if (over) { location.href = 'pricing.html'; return; }
     if (!window.sb || !sb.user) {
@@ -370,7 +391,7 @@
     }
     window.checkout({ plan_code: c, title: o.name, price: o.price_egp, intl: o.intl_price, nocoupon: true, note: o.note + ' الاشتراك لا يتجدد تلقائيًا.' });
   }
-  q('[data-buy]').forEach(function (b) { b.addEventListener('click', function () { buy(b.dataset.buy); }); });
+  q('[data-buy]').forEach(function (b) { b.addEventListener('click', function () { buy(); }); });
   q('[data-freecta]').forEach(function (a) { a.addEventListener('click', function () { window.track && track('free_lecture_cta', { id: CODE }); }); });
   var remF = document.querySelector('[data-rem]');
   if (remF) remF.addEventListener('submit', async function (ev) {
@@ -390,7 +411,9 @@
     }
     btn.disabled = false;
   });
-  q('[data-wa]').forEach(function (a) { a.addEventListener('click', function () { window.track && track('lead', { type: 'whatsapp-newyear' }); }); });
+  q('[data-waorder]').forEach(function (a) { a.addEventListener('click', function () { window.track && track('lead', { type: 'whatsapp-newyear', id: sel }); }); });
+  var more = document.querySelector('[data-more]'), grid = document.querySelector('[data-courses]');
+  if (more) { more.hidden = false; more.addEventListener('click', function () { grid.classList.add('all'); more.hidden = true; }); }
 
   async function init() {
     try { await (sb.auth && sb.auth.ready); } catch (e) {}

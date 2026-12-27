@@ -184,6 +184,11 @@
     // Google sign-in: only shown once the provider is enabled in Supabase
     sb.auth.providers().then((p) => {
       if (!p.google) return;
+      // Google refuses to sign people in from inside the Facebook / Instagram apps: say so and leave the e-mail form as the way in
+      if (/FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|TikTok|musical_ly/i.test(navigator.userAgent)) {
+        $('.bx-seg').insertAdjacentHTML('afterend', '<p class="bx-hint" style="margin:0 0 14px">أنت تتصفح من داخل تطبيق، والدخول بحساب جوجل لا يعمل هنا. أنشئ حسابك بالبريد الإلكتروني، أو افتح الصفحة في متصفح الهاتف من قائمة التطبيق.</p>');
+        return;
+      }
       $('#oauth').hidden = false;
       $('#g-btn').onclick = () => {
         const n = new URLSearchParams(location.search).get('next');
@@ -199,6 +204,9 @@
       $('#auth-eb').textContent = up ? 'إنشاء حساب جديد' : 'أهلاً بعودتك';
       $('#auth-sub').textContent = up ? 'أدخل بياناتك لبدء رحلتك التعليمية.' : 'سجّل دخولك للوصول إلى مساحتك التعليمية.';
     };
+    // on the way to buy the New Year offer: keep the offer in sight and say how little is left
+    const OFFER = { 'newyear-1m': 'شهر واحد', 'newyear-6m': '6 أشهر', 'newyear-2y': 'سنتان' }[(/^new-year\.html\?buy=([\w-]+)/.exec(nextUrl()) || [])[1]];
+    if (OFFER) $('.bx-seg').insertAdjacentHTML('beforebegin', `<p class="bx-banner" style="display:block;margin:0 0 14px"><b>عرض رأس السنة: ${OFFER}</b><br>أنشئ حسابك في أقل من دقيقة، ثم تنتقل مباشرة إلى الدفع. لديك حساب؟ سجّل الدخول.</p>`);
     $('#tab-in').onclick = () => show(false); $('#tab-up').onclick = () => show(true);
     { const qs = new URLSearchParams(location.search); if (qs.get('mode') === 'signup' || qs.get('as') === 'instructor') show(true); }
     { const pe = (new URLSearchParams(location.search).get('email') || '').trim(); if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pe)) { $('#r-e').value = pe; $('#l-e').value = pe; } }
