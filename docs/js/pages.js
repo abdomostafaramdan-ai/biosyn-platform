@@ -42,6 +42,10 @@
       document.querySelectorAll(`input[name="${k}-type"]`).forEach((r) => (r.onchange = () => { inst.hidden = !isInst(k); if (isInst(k)) $('#' + k + '-sp').focus(); }));
       if (new URLSearchParams(location.search).get('as') === 'instructor') { const r = document.querySelector(`input[name="${k}-type"][value="instructor"]`); r.checked = true; inst.hidden = false; }
     };
+    // "create an instructor account" must survive the trip to Google and back, and must work for people who already have an account
+    const AS = 'biosyn.as';
+    const asInst = () => { if (new URLSearchParams(location.search).get('as') === 'instructor') return true; try { return Date.now() - Number(localStorage.getItem(AS) || 0) < 3600e3; } catch { return false; } };
+    const keepAs = (on) => { try { on ? localStorage.setItem(AS, String(Date.now())) : localStorage.removeItem(AS); } catch {} };
     const isInst = (k) => (document.querySelector(`input[name="${k}-type"]:checked`) || {}).value === 'instructor';
     // -> { wa } or { err, el }
     const readExtras = (k, ph) => {
@@ -51,7 +55,7 @@
       let cv = null;
       if (isInst(k)) {
         const el = $('#' + k + '-cv'); cv = el && el.files && el.files[0];
-        if (!cv) return { err: 'ارفع السيرة الذاتية والشهادات في ملف واحد، ده إلزامي لطلب الانضمام كمحاضر.', el: '#' + k + '-cv' };
+        if (!cv) return { err: 'ارفع السيرة الذاتية والشهادات في ملف واحد، فهي إلزامية لطلب الانضمام كمحاضر.', el: '#' + k + '-cv' };
         if (!/\.(pdf|docx?|jpe?g|png|webp)$/i.test(cv.name)) return { err: 'ارفع ملف PDF أو Word أو صورة.', el: '#' + k + '-cv' };
         if (cv.size > 10 * 1024 * 1024) return { err: 'الملف أكبر من 10 ميجا، اضغطه أو قسّم الصور بجودة أقل.', el: '#' + k + '-cv' };
       }
@@ -139,13 +143,24 @@
       // Google sign-ups: the ?ref= invite code can't travel through OAuth, so claim it now (no-op for older accounts)
       try { const rc = localStorage.getItem('biosyn.ref'); if (rc) { await sb.rpc('claim_referral', { p_code: rc }).catch(() => null); localStorage.removeItem('biosyn.ref'); } } catch {}
       try { if (sessionStorage.getItem('biosyn.oauth')) { sessionStorage.removeItem('biosyn.oauth'); window.track && track('login', { method: 'google' }); } } catch {}
-      let prof = null; try { prof = await sb.one('profiles', { select: 'phone,whatsapp', id: 'eq.' + sb.user.id }); } catch {}
-      if (prof && String(prof.phone || '').trim() && String(prof.whatsapp || '').trim()) { location.replace(nextUrl()); return; }
+      let prof = null; try { prof = await sb.one('profiles', { select: 'phone,whatsapp,country,role', id: 'eq.' + sb.user.id }); } catch {}
+      const wantInst = asInst(); keepAs(false);
+      // the mark is used once; the address keeps it for a page refresh
+      if (wantInst) { const q = new URLSearchParams(location.search); q.set('as', 'instructor'); history.replaceState(null, '', location.pathname + '?' + q); }
+      if (wantInst && prof && prof.role && prof.role !== 'student') { location.replace(prof.role === 'instructor' ? 'instructor.html' : nextUrl()); return; }
+      if (!wantInst && prof && String(prof.phone || '').trim() && String(prof.whatsapp || '').trim()) { location.replace(nextUrl()); return; }
       // prefill what we already have (an older account may have the phone but not WhatsApp)
-      if (prof && prof.phone) { const loc = String(prof.phone).replace(/^\+?20/, '0'); if (/^01\d{9}$/.test(loc)) $('#c-ph').value = loc; }
+      if (prof && prof.phone) { const loc = String(prof.phone).replace(/^\+?20/, '0'); if (/^01\d{9}$/.test(loc)) { $('#c-cc').value = 'EG'; $('#c-ph').value = loc; }
+        else { const o = [...$('#c-cc').options].filter((x) => String(prof.phone).startsWith('+' + x.dataset.d)).sort((a, b) => (b.value === prof.country) - (a.value === prof.country) || b.dataset.d.length - a.dataset.d.length)[0]; if (o) { $('#c-cc').value = o.value; $('#c-ph').value = String(prof.phone).slice(o.dataset.d.length + 1); } } }
       ['#f-in', '#f-up', '.bx-seg', '#oauth'].forEach((q) => { const el = $(q); if (el) el.hidden = true; });
-      $('#auth-h').textContent = 'أكمل بياناتك'; $('#auth-eb').textContent = 'أهلًا بك في Biosyn'; $('#auth-sub').textContent = 'رقم الموبايل والواتساب مطلوبين عشان نقدر نتواصل معاك بخصوص اشتراكك ودوراتك.';
+      $('#auth-h').textContent = 'أكمل بياناتك'; $('#auth-eb').textContent = 'أهلًا بك في Biosyn'; $('#auth-sub').textContent = 'نحتاج إلى رقم هاتفك ورقم الواتساب لنتواصل معك بخصوص اشتراكك ودوراتك.';
       const f = $('#f-ph'); f.hidden = false;
+      if (wantInst) {
+        document.querySelector('input[name="c-type"][value="instructor"]').checked = true; $('#c-inst').hidden = false;
+        $('#auth-h').textContent = 'أكمل طلب الانضمام كمحاضر'; $('#auth-sub').textContent = 'تبقّى أن تضيف تخصصك وسيرتك الذاتية وفيديو شرح قصيرًا، ليصل طلبك إلى فريق Biosyn.';
+        const p0 = $('p', f); if (p0) p0.hidden = true; $('button[type=submit]', f).textContent = 'أرسل طلب الانضمام';
+        document.querySelectorAll('input[name="c-type"]').forEach((el) => el.addEventListener('change', () => { $('button[type=submit]', f).textContent = isInst('c') ? 'أرسل طلب الانضمام' : 'حفظ ومتابعة'; }));
+      }
       f.addEventListener('submit', async (ev) => {
         ev.preventDefault(); const m = $('#m-ph'), iso = $('#c-cc').value, ph = normPhone(iso, $('#c-ph').value);
         if (!ph) { m.className = 'bx-formmsg err'; m.textContent = phoneErr(iso); $('#c-ph').focus(); return; }
@@ -182,6 +197,7 @@
         const n = new URLSearchParams(location.search).get('next');
         const back = location.origin + location.pathname + (n ? '?next=' + encodeURIComponent(n) : '');
         try { sessionStorage.setItem('biosyn.oauth', '1'); } catch {}
+        keepAs($('#f-up').hidden ? asInst() : isInst('r'));
         location.href = sb.auth.oauthUrl('google', back);
       };
     });
@@ -236,7 +252,8 @@
 
     $('#f-in').addEventListener('submit', async (ev) => {
       ev.preventDefault(); const b = $('button[type=submit]', ev.target); busy(b, 'جارٍ تسجيل الدخول…'); say('#m-in', '');
-      try { await sb.auth.signIn($('#l-e').value.trim(), $('#l-p').value); window.track && track('login', { method: 'email' }); location.href = nextUrl(); }
+      try { await sb.auth.signIn($('#l-e').value.trim(), $('#l-p').value); window.track && track('login', { method: 'email' });
+        if (new URLSearchParams(location.search).get('as') === 'instructor') { const q = new URLSearchParams(location.search); q.delete('mode'); location.href = 'login.html?' + q; } else location.href = nextUrl(); }
       catch (e) { say('#m-in', authErr(e), 'err'); busy(b); }
     });
     $('#f-up').addEventListener('submit', async (ev) => {

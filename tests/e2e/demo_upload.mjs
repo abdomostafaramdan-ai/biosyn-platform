@@ -3,7 +3,7 @@
 import { chromium } from 'playwright'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import assert from 'node:assert';
 const ROOT = path.resolve('docs'), PORT = 8797, BASE = `http://localhost:${PORT}`, TUS = fs.readFileSync(process.argv[2]), TOK = '11111111-1111-4111-8111-111111111111';
 const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
-const up = {}, log = []; let slots = 0, drop = 0, dead = false, known = false, maxPiece = 0;
+const up = {}, log = []; let slots = 0, drop = 0, dead = false, known = false, maxPiece = 0, prof = { phone: null, whatsapp: null, role: 'student' };
 const srv = http.createServer(async (req, res) => {
   const u = new URL(req.url, BASE), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Expose-Headers': '*' };
   const send = (s, b = '', h = {}) => { res.writeHead(s, { ...cors, 'Content-Type': 'application/json', ...h }); res.end(typeof b === 'object' && !Buffer.isBuffer(b) ? JSON.stringify(b) : b); };
@@ -26,6 +26,10 @@ const srv = http.createServer(async (req, res) => {
     const x = up[a.ref.split('/')[1]]; return x && x.got === x.size ? send(200, { ok: true }) : send(409, { error: 'not received' });
   }
   if (u.pathname === '/auth/v1/signup') { const a = JSON.parse(b); log.push('signup:' + (a.data.demo_video || '-')); return send(200, { id: 'u1', email: a.email, identities: known ? [] : [{ id: 1 }] }); }
+  if (u.pathname === '/auth/v1/settings') return send(200, { external: { google: true } });
+  if (u.pathname === '/auth/v1/user') return send(200, { id: 'g1', email: 'g@t.co', user_metadata: { full_name: 'محمد' } });
+  if (u.pathname === '/rest/v1/profiles' && req.method === 'GET') return send(200, [{ id: 'g1', ...prof }]);
+  if (u.pathname === '/rest/v1/rpc/apply_instructor') { log.push('apply:' + JSON.parse(b).p_video); return send(200, 'true'); }
   if (/^\/(rest|auth|storage|functions)\//.test(u.pathname)) { if (/storage/.test(u.pathname)) log.push('cv'); return send(200, /rest\/v1\/(?!rpc)/.test(u.pathname) ? [] : {}); }
   let p = path.join(ROOT, decodeURIComponent(u.pathname)); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) return send(404);
   let f = fs.readFileSync(p); if (p.endsWith('config.js')) f = f.toString().replace('https://qdlvvwwlsofcngedoaya.supabase.co', BASE); send(200, f, { 'Content-Type': T[path.extname(p)] || 'application/octet-stream' });
@@ -60,4 +64,21 @@ try {
   assert.equal(slots, n0 + 1, 'continued on the same video'); assert.equal(up[id].got, 17e6); assert(log.includes('confirm_invite_demo')); assert.deepEqual(pg.errs, []); ok(`link: reopened at ${Math.round(half / 1e6)} of 17 MB and continued`);
   // 5) a wrong link
   await pg.goto(BASE + '/demo-video.html?t=x'); await pg.waitForFunction(() => /غير صالح/.test(document.querySelector('#dv-hi').textContent)); ok('link: wrong token explained');
+  // 6) "instructor account" through Google: the choice survives the trip, the form asks for CV + video, and the application is filed
+  const sess = JSON.stringify({ access_token: 'x.e30.x', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: 'g1', email: 'g@t.co', user_metadata: { full_name: 'محمد' } } });
+  ctx = await br.newContext({ viewport: { width: 390, height: 844 } }); pg = await page(ctx); await pg.goto(BASE + '/teach.html'); const href = await pg.getAttribute('a[href*="as=instructor"]', 'href');
+  await pg.goto(BASE + '/' + href); await pg.waitForSelector('#oauth:not([hidden]) #g-btn'); await pg.route('**/auth/v1/authorize**', (r) => r.fulfill({ body: 'google' })); await pg.click('#g-btn'); await pg.waitForURL(/authorize/);
+  const back = new URL(pg.url()).searchParams.get('redirect_to'); await pg.evaluate((v) => localStorage.setItem('biosyn.session', v), sess); await pg.goto(back);
+  await pg.waitForSelector('#f-ph:not([hidden]) #c-inst:not([hidden])'); assert(await pg.isChecked('input[name="c-type"][value="instructor"]')); assert.match(await pg.textContent('#auth-h'), /كمحاضر/);
+  await pg.reload(); await pg.waitForSelector('#f-ph:not([hidden]) #c-inst:not([hidden])');
+  if (process.env.SHOTS) await pg.screenshot({ path: process.env.SHOTS + '/google-inst.png', fullPage: true });
+  await pg.fill('#c-ph', '01012345678'); await pg.fill('#c-sp', 'أدوية'); await pg.click('#f-ph button[type=submit]'); await pg.waitForFunction(() => /السيرة الذاتية/.test(document.querySelector('#m-ph').textContent));
+  await pg.setInputFiles('#c-cv', '/tmp/cv-e2e.pdf'); await pg.setInputFiles('#c-vid', video); await pg.click('#f-ph button[type=submit]');
+  await pg.waitForSelector('#demo-up'); assert(log.some((x) => x.startsWith('apply:1/'))); await pg.waitForFunction(() => /وصل طلب الانضمام/.test(document.querySelector('#m-ph').textContent), null, { timeout: 30000 }); assert.deepEqual(pg.errs, []); ok('Google sign-up as instructor: CV, video and application');
+  // 7) somebody who already has a complete account can apply too; a plain sign-in still goes straight to the account
+  prof = { phone: '+966501234567', whatsapp: '+966501234567', country: 'SA', role: 'student' }; ctx = await br.newContext(); pg = await page(ctx); await pg.goto(BASE + '/teach.html'); await pg.evaluate((v) => localStorage.setItem('biosyn.session', v), sess);
+  await pg.goto(BASE + '/' + href); await pg.waitForSelector('#f-ph:not([hidden]) #c-inst:not([hidden])'); assert.equal(await pg.inputValue('#c-ph'), '501234567'); assert.equal(await pg.inputValue('#c-cc'), 'SA');
+  await pg.goto(BASE + '/login.html'); await pg.waitForURL(/account/); ok('existing account can apply; plain sign-in unchanged');
+  // 8) an instructor goes to the dashboard
+  prof.role = 'instructor'; await pg.goto(BASE + '/' + href); await pg.waitForURL(/instructor/); ok('approved instructor goes to the dashboard');
 } finally { await br.close(); srv.close(); }
