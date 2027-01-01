@@ -54,7 +54,7 @@
         const up = new window.tus.Upload(f, {
           endpoint: s.endpoint, chunkSize: PIECE, retryDelays: [0, 2000, 5000, 10000, 20000, 30000, 60000, 60000, 60000, 60000],
           headers: { AuthorizationSignature: s.signature, AuthorizationExpire: String(s.expire), VideoId: s.video_id, LibraryId: String(s.library_id) },
-          metadata: { filetype: f.type || 'video/mp4', title: 'Instructor demo' },
+          metadata: { filetype: f.type || 'video/mp4', title: s.title || 'Instructor demo' },
           fingerprint: () => Promise.resolve('biosyn-demo-' + s.video_id), removeFingerprintOnSuccess: true,
           // the library gives up at once while the phone is offline; wait and try again instead
           onShouldRetry: (e) => { const c = e.originalResponse ? e.originalResponse.getStatus() : 0; if (onState) onState({ waiting: true }); return !c || c >= 500 || c === 409 || c === 423 || c === 429; },

@@ -1,5 +1,5 @@
 /* demo-video.html?t=<token>: an instructor uploads the 3-minute teaching demo from the e-mailed link, without signing in.
-   The token is checked by bunny-upload, the file goes straight to Bunny Stream (js/demo-upload.js?v=ca0fa52c, continues after a dropped connection),
+   The token is checked by bunny-upload, the file goes straight to Bunny Stream (js/demo-upload.js?v=9aeea972, continues after a dropped connection),
    and confirm_invite_demo attaches it to the original request so it shows up in the admin request view next to the CV. */
 (function () {
   'use strict';
