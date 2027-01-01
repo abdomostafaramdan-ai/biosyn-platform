@@ -20,6 +20,13 @@ export function htmlToText(html: string) {
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// Marketing emails carry an unsubscribe link with a token: expose it as a one-click header (RFC 8058, required by Gmail for bulk senders).
+export function unsubHeaders(html: string, replyTo: string): Record<string, string> {
+  const t = html.match(/unsubscribe\.html\?t=([0-9a-f-]{36})/i)?.[1], mail = `<mailto:${replyTo}?subject=unsubscribe>`;
+  if (!t) return { 'List-Unsubscribe': mail };
+  return { 'List-Unsubscribe': `<${Deno.env.get('SUPABASE_URL')}/functions/v1/email-unsub?t=${t}>, ${mail}`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' };
+}
+
 // Sends queued rows from email_outbox through Resend. Safe to call from anywhere (webhooks, cron).
 // Without RESEND_API_KEY nothing is claimed, so rows simply wait in the queue.
 export async function sendPending(sb: Sb, max = 20): Promise<{ sent: number; failed: number; skipped?: string }> {
@@ -44,7 +51,7 @@ export async function sendPending(sb: Sb, max = 20): Promise<{ sent: number; fai
         body: JSON.stringify({
           from, to: [r.to_email], subject: r.subject, html: r.body_html, text: htmlToText(r.body_html),
           reply_to: replyTo,
-          headers: { 'List-Unsubscribe': `<mailto:${replyTo}?subject=unsubscribe>`, 'X-Entity-Ref-ID': r.id },
+          headers: { ...unsubHeaders(r.body_html, replyTo), 'X-Entity-Ref-ID': r.id },
         }),
       });
       let res = await post();
@@ -54,8 +61,11 @@ export async function sendPending(sb: Sb, max = 20): Promise<{ sent: number; fai
         await sb.from('email_outbox').update({ status: 'pending', attempts: Math.max(0, r.attempts - 1), last_error: 'resend 429 (rate limit), will retry' }).eq('id', r.id);
         continue;
       }
+      // 4xx other than 408 / 409 / 401 / 403 means this message itself is wrong (bad address...): trying four more times cannot help
+      if (!res.ok && /^(400|404|413|422)$/.test(String(res.status))) r.attempts = 5;
       if (!res.ok) throw new Error(`resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      await sb.from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), last_error: null }).eq('id', r.id);
+      const pid = (await res.json().catch(() => null))?.id ?? null;   // Resend's id: links later delivery / bounce events to this row
+      await sb.from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), last_error: null, provider_id: pid }).eq('id', r.id);
       sent++;
     } catch (e) {
       failed++;

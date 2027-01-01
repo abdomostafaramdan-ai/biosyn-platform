@@ -23,22 +23,24 @@
 
   // «تحليل الحملة»: how many opened, clicked, signed up, paid — per subject line and per day
   function analytics(a) {
-    if (!a || !Number(a.sent)) return D.panel('تحليل الحملة', '<p class="bx-hint" style="margin:0">التحليل هيظهر هنا أول ما تتبعت أول دفعة رسائل.</p>');
+    if (!a || !Number(a.sent)) return D.panel('تحليل الحملة', '<p class="bx-hint" style="margin:0">يظهر التحليل هنا بعد إرسال أول دفعة من الرسائل.</p>');
     const n = (k) => Number(a[k] || 0), ES = window.EmailStats;
     const tiles = `<div class="bx-stats" style="margin:0 0 16px">
-      ${D.stat('فتحوا الرسالة', n('opened'), pct(n('opened'), n('sent')) + ' من المُرسَل')}
-      ${D.stat('ضغطوا على الرابط', n('clicked'), pct(n('clicked'), n('sent')) + ' من المُرسَل')}
-      ${D.stat('سجّلوا حساب', n('activated'), (n('activated_after_email') !== n('activated') ? n('activated_after_email') + ' بعد الرسالة · ' : '') + pct(n('activated'), n('sent')))}
-      ${D.stat('اشتركوا (دفعوا)', n('paid'), pct(n('paid'), n('activated')) + ' من المسجّلين')}
-      ${D.stat('ضغطوا «قدّم كمحاضر»', n('teach_clicks'), 'راحوا لصفحة انضم كمحاضر')}
-      ${D.stat('فشل الإرسال', n('failed'), n('failed') ? 'بريد مرفوض أو خطأ' : '—')}
+      ${D.stat('فتحوا الرسالة (تقريبي)', n('opened'), pct(n('opened'), n('sent')) + ' · فتح غير آلي: ' + n('opened_sure'))}
+      ${D.stat('ضغطوا على الرابط', n('clicked'), pct(n('clicked'), n('sent')) + (n('clicked_auto') ? ' · استُبعد ' + n('clicked_auto') + ' ضغط آلي' : ' من المُرسَل إليهم'))}
+      ${D.stat('عادوا بعد الرسالة', n('activated_after_email'), 'نسبة إعادة التفعيل ' + pct(n('activated_after_email'), n('sent')) + ' · منهم ' + n('activated_by_click') + ' بعد الضغط')}
+      ${D.stat('عادوا دون رسالة', n('activated_without_email'), 'سجّلوا قبل أن تُرسل إليهم')}
+      ${D.stat('اشتركوا بعد العودة', n('paid'), D.money(n('revenue')) + ' · ' + pct(n('paid'), n('activated_after_email')) + ' من العائدين')}
+      ${D.stat('اشتروا بعد ضغط رسالة', n('paid_by_click'), D.money(n('revenue_by_click')) + ' · من كل حملات البريد')}
+      ${D.stat('ضغطوا «قدّم كمحاضر»', n('teach_clicks'), 'انتقلوا إلى صفحة انضم كمحاضر')}
+      ${D.stat('الوصول', a.delivered == null ? '—' : pct(n('delivered'), n('emails')), a.delivered == null ? 'لم يكن تتبع الوصول مفعّلًا وقت الإرسال · فشل ' + n('failed') : 'ارتدّت ' + n('bounced') + ' · فشل ' + n('failed'))}
     </div>`;
-    const funnel = ES ? ES.funnel([['أُرسلت', n('sent')], ['فتحوا', n('opened')], ['ضغطوا', n('clicked')], ['سجّلوا حساب', n('activated')], ['اشتركوا', n('paid')]]) : '';
+    const funnel = ES ? ES.funnel([['أُرسلت إليهم', n('sent'), n('emails') !== n('sent') ? n('emails') + ' رسالة، لأن ' + n('twice') + ' شخصًا استلموا رسالتين' : ''], ['فتحوا', n('opened'), 'تقريبي'], ['ضغطوا', n('clicked')], ['أنشأوا حسابًا بعد الرسالة', n('activated_after_email')], ['اشتركوا', n('paid')]]) : '';
     const V = { A: 'العنوان (أ)', B: 'العنوان (ب)' };
-    const vt = (a.variants || []).length ? `<h4 style="margin:18px 0 8px">حسب عنوان الرسالة</h4>` + D.table(['العنوان', 'أُرسلت', 'فتحوا', 'ضغطوا', 'سجّلوا'],
+    const vt = (a.variants || []).length ? `<h4 style="margin:18px 0 8px">حسب عنوان الرسالة</h4>` + D.table(['العنوان', 'أُرسلت', 'فتحوا', 'ضغطوا', 'عادوا'],
       a.variants.map((v) => [V[v.v] || v.v, String(v.sent), `${v.opened} <small class="bx-hint">${pct(v.opened, v.sent)}</small>`, `${v.clicked} <small class="bx-hint">${pct(v.clicked, v.sent)}</small>`, `${v.activated} <small class="bx-hint">${pct(v.activated, v.sent)}</small>`]), '') : '';
     const days = (a.daily || []).filter((d) => Number(d.sent) || Number(d.opened) || Number(d.activated)).reverse();
-    const dt = days.length ? `<h4 style="margin:18px 0 8px">آخر 14 يوم</h4>` + D.table(['اليوم', 'أُرسلت', 'فتحوا', 'سجّلوا'],
+    const dt = days.length ? `<h4 style="margin:18px 0 8px">آخر 14 يومًا</h4>` + D.table(['اليوم', 'أُرسلت', 'فتحوا', 'سجّلوا'],
       days.map((d) => [new Date(d.d + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' }), String(d.sent), String(d.opened), String(d.activated)]), '') : '';
     return D.panel('تحليل الحملة', tiles + funnel + vt + dt + `<p style="margin:12px 0 0">${ES ? ES.note : ''}</p>`);
   }
@@ -60,13 +62,13 @@
     main.innerHTML = `<div class="bx-stats">
         ${D.stat('مستخدمو المنصة القديمة', s.total || 0, s.invalid ? s.invalid + ' بريد غير صالح' : 'في قائمة الحملة')}
         ${D.stat('أُرسلت لهم الرسالة', s.sent || 0, 'اليوم: ' + (s.today || 0) + ' من ' + todayLim)}
-        ${D.stat('فعّلوا حساباتهم', s.activated || 0, 'نسبة التفعيل ' + pct(s.activated || 0, s.sent || 0))}
+        ${D.stat('لديهم حساب الآن', s.activated || 0, 'منهم ' + ((an && an.activated_after_email) || 0) + ' بعد الرسالة')}
         ${D.stat('عضو مؤسس', s.founding || 0, 'فعّلوا خلال ' + (cfg.founder_days || 14) + ' يومًا')}
-        ${D.stat('في الانتظار', s.queued || 0, s.queued ? 'تنتهي خلال ~' + days + ' يومًا' : '—')}
-        ${D.stat('ألغوا الاشتراك', s.unsubscribed || 0, pct(s.unsubscribed || 0, s.sent || 0))}
+        ${D.stat('في الانتظار', s.queued || 0, s.queued ? (cfg.enabled ? 'تنتهي خلال ' + days + ' يومًا تقريبًا' : 'الحملة متوقفة') : '—')}
+        ${D.stat('ألغوا الاشتراك', (an && an.unsubscribed) || s.unsubscribed || 0, 'من أي رسالة')}
       </div>
       ${analytics(an)}
-      ${D.panel('حالة الحملة', `<p class="bx-hint" style="margin-top:0">${Array.isArray(cfg.schedule) && cfg.schedule.length > 1 ? `تُرسل تلقائيًا من السيرفر على ${cfg.schedule.length} دفعات في اليوم (${cfg.schedule.join(' و ')} بتوقيت القاهرة)${cfg.batch_size ? `، كل دفعة ${cfg.batch_size} رسالة` : ''}.` : 'تُرسل دفعة واحدة يوميًا تلقائيًا الساعة 10:13 الصبح من السيرفر نفسه.'} حد النهارده <b>${todayLim}</b> رسالة${ramp ? ' (بيزيد بالتدريج: ' + cfg.ramp.join(' ← ') + ' علشان الرسايل توصل الـInbox مش الـSpam)' : ''}، وأقصى حد للحملة <b>${limit}</b> في اليوم. مجموع رسائل المنصة كلها ما يعديش <b>${cfg.total_daily_cap || 95}</b> خلال 24 ساعة. ${cfg.plan === 'pro' ? 'باقة Resend الحالية: Pro (50,000 رسالة في الشهر).' : 'باقة Resend المجانية: 100 رسالة في اليوم.'} لا تُنشأ حسابات مسبقًا ولا تُفعَّل أي اشتراكات؛ المستخدم ينشئ حسابه بنفسه بالبريد نفسه فيُربط تلقائيًا.</p>
+      ${D.panel('حالة الحملة', `<p class="bx-hint" style="margin-top:0">${Array.isArray(cfg.schedule) && cfg.schedule.length > 1 ? `تُرسل تلقائيًا على ${cfg.schedule.length} دفعات في اليوم (${cfg.schedule.join(' و ')} بتوقيت القاهرة)${cfg.batch_size ? `، كل دفعة ${cfg.batch_size} رسالة` : ''}.` : 'تُرسل دفعة واحدة يوميًا تلقائيًا الساعة 10:13 صباحًا.'} حد اليوم <b>${todayLim}</b> رسالة${ramp ? ' (يزيد تدريجيًا: ' + cfg.ramp.join(' ← ') + '، لتصل الرسائل إلى البريد الوارد)' : ''}، وأقصى حد للحملة <b>${limit}</b> في اليوم. لا يتجاوز مجموع رسائل المنصة كلها <b>${cfg.total_daily_cap || 95}</b> خلال 24 ساعة. ${cfg.plan === 'pro' ? 'باقة Resend الحالية: Pro (50,000 رسالة في الشهر).' : 'باقة Resend المجانية: 100 رسالة في اليوم.'} لا تُنشأ حسابات مسبقًا ولا تُفعَّل أي اشتراكات؛ المستخدم ينشئ حسابه بنفسه بالبريد نفسه فيُربط تلقائيًا.</p>
         <div class="bx-formmsg ${cfg.enabled ? 'ok' : 'err'}" style="display:block">${cfg.enabled ? '● الحملة تعمل' : '○ الحملة متوقفة — لن تُرسل أي رسالة حتى تشغّلها'}</div>
         <div class="bx-grid2" style="margin-top:14px">
           <div class="bx-field"><label for="cp-lim">عدد الرسائل يوميًا</label><input id="cp-lim" class="bx-input" type="number" min="1" max="${cfg.plan === 'pro' ? 2000 : 95}" value="${limit}" dir="ltr"></div>
@@ -110,7 +112,7 @@
       ev.target.disabled = true;
       try {
         const r = await sb.rpc('reactivation_send_batch', {});
-        msg(r && r.skipped ? 'الحملة متوقفة. شغّلها أولًا.' : `أُرسلت ${r.sent} رسالة اليوم (المجموع اليوم ${r.today}). المتبقي ${r.queued}.`, r && r.skipped ? 'err' : 'ok');
+        msg(r && r.skipped ? 'الحملة متوقفة. شغّلها أولًا.' : `أُرسلت ${r.sent} رسالة (المجموع اليوم ${r.today}). المتبقي ${r.queued}${r.waiting ? `، منهم ${r.waiting} استلموا رسالة حديثًا وينتظرون دفعة لاحقة` : ''}.`, r && r.skipped ? 'err' : 'ok');
       } catch (e) { msg(arErr(e), 'err'); } finally { ev.target.disabled = false; }
     };
     $('#cp-file', main).onchange = async (ev) => {

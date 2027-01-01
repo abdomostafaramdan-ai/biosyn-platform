@@ -92,8 +92,10 @@
   };
 
   // ---------------- campaigns ----------------
-  const AUD = { all_users: 'كل المستخدمين المسجلين', all_students: 'كل طلاب المنصة', subscribers: 'المشتركون حاليًا', non_subscribers: 'الطلاب غير المشتركين', instructors: 'المحاضرون', legacy_all: 'كل مستخدمي المنصة القديمة', legacy_pending: 'مستخدمو المنصة القديمة الذين لم يفعّلوا حساباتهم', newsletter: 'مشتركو النشرة البريدية', fawaterk: 'عملاء فواتيرك' };
-  const ST = { draft: ['مسودة', 'mute'], sending: ['جارٍ الإرسال', 'info'], paused: ['متوقفة مؤقتًا', 'warn'], done: ['اكتملت', 'ok'] };
+  const AUD = { all_users: 'كل المستخدمين المسجلين', all_students: 'كل طلاب المنصة', subscribers: 'المشتركون حاليًا', non_subscribers: 'الطلاب غير المشتركين', instructors: 'المحاضرون', legacy_all: 'كل مستخدمي المنصة القديمة', legacy_pending: 'مستخدمو المنصة القديمة الذين لم يفعّلوا حساباتهم', newsletter: 'مشتركو النشرة البريدية', fawaterk: 'عملاء فواتيرك',
+    'growth:leads': 'كل من لم يشترك (بدون القوائم الخاملة)', 'growth:lead_engaged': 'قائمة قديمة: فتحوا أو ضغطوا مؤخرًا', 'growth:pricing_viewer': 'شاهدوا الأسعار ولم يشتركوا', 'growth:checkout_started': 'بدأوا الدفع ولم يكملوا', 'growth:past_customer': 'عملاء سابقون', 'growth:registered_active': 'مسجلون نشطون', 'growth:registered_inactive': 'مسجلون غير نشطين',
+    'growth:field:science': 'مجال: العلوم', 'growth:field:pharmacy': 'مجال: الصيدلة', 'growth:field:medicine': 'مجال: الطب', 'growth:field:agriculture': 'مجال: الزراعة', 'growth:field:biotech': 'مجال: التكنولوجيا الحيوية', 'growth:field:health_tech': 'مجال: العلوم الصحية' };
+  const ST = { draft: ['مسودة', 'mute'], scheduled: ['مجدولة', 'info'], sending: ['جارٍ الإرسال', 'info'], paused: ['متوقفة مؤقتًا', 'warn'], done: ['اكتملت', 'ok'] };
 
   // shared by «حملة إعادة التفعيل» and «حملات البريد»: a funnel (sent → opened → clicked → signed up → paid)
   const pc = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
@@ -108,21 +110,60 @@
           <b style="font-variant-numeric:tabular-nums;white-space:nowrap">${v}${base && v !== base ? ` <small class="bx-hint">(${pc(v, base)}٪)</small>` : ''}</b></div>`;
       }).join('')}</div>`;
     },
-    note: '<small class="bx-hint">«فتحوا» تقريبي: بعض برامج البريد (زي Apple Mail) بتفتح الصور تلقائيًا، وبعضها بيمنعها. الأدق هو «ضغطوا» و«سجّلوا».</small>',
+    note: '<small class="bx-hint">الفتح رقم تقريبي وليس دليلًا على القراءة: تحمّل بعض برامج البريد (مثل Apple Mail) الصور تلقائيًا، وتحجبها برامج أخرى. الأدق هو الضغط والتسجيل والشراء، ولا يُحسب الضغط الآلي الذي تنفذه برامج فحص الروابط.</small>',
   };
+
+  // <input type="datetime-local"> has no time zone: read and write it as Cairo time
+  const cairoInput = (iso) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }).slice(0, 16).replace(' ', 'T');
+  const cairoIso = (v) => { const w = new Date(v + ':00Z').getTime(); let t = w; for (let i = 0; i < 2; i++) t += w - new Date(cairoInput(new Date(t).toISOString()) + ':00Z').getTime(); return new Date(t).toISOString(); };
+  window.CairoTime = { cairoInput, cairoIso };
+  // one campaign in detail: every recipient, his status, and what he did
+  const PS = { queued: ['في الانتظار', 'mute'], pending: ['في الانتظار', 'mute'], sending: ['قيد الإرسال', 'info'], sent: ['أُرسلت', 'info'], delivered: ['وصلت', 'ok'], bounced: ['ارتدّت', 'danger'], complained: ['بلاغ بريد مزعج', 'danger'], failed: ['فشل الإرسال', 'danger'], skipped: ['استُبعد', 'mute'] };
+  const PF = [['all', 'الكل'], ['clicked', 'ضغطوا'], ['bought', 'اشتروا'], ['opened', 'فتحوا'], ['quiet', 'لم يتفاعلوا'], ['pending', 'في الانتظار'], ['failed', 'فشل الإرسال'], ['bounced', 'ارتدّت']];
+  function report(c, x) {
+    const v = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
+    ui.modal(`<h3 dir="auto">${esc(c.name)}</h3><p class="bx-hint" style="margin-top:0">${c.started_at ? 'بدأت ' + D.dateTime(c.started_at) : ''}</p>
+      <div class="bx-stats" style="margin:0 0 14px">${D.stat('أُرسلت', v(x.sent), x.pending || x.failed ? `في الانتظار ${v(x.pending)} · فشلت ${v(x.failed)}` : 'من ' + v(c.total))}${D.stat('وصلت', v(x.delivered), x.delivered == null ? 'لم يُفعَّل تتبع الوصول لهذه الحملة' : `ارتدّت ${v(x.bounced)} · بلاغات ${v(x.complained)}`)}
+        ${D.stat('ضغطوا', v(x.clicked), pc(x.clicked, x.sent) + '٪' + (Number(x.clicked_auto) ? ` · استُبعد ${v(x.clicked_auto)} ضغط آلي` : ''))}${D.stat('فتحوا (تقريبي)', v(x.opened), `فتح غير آلي: ${v(x.opened_sure)}`)}
+        ${D.stat('اشتروا بعد الضغط', v(x.purchases), D.money(x.revenue))}${D.stat('اشتروا دون ضغط', v(x.purchases_maybe), D.money(x.revenue_maybe) + ' · أثر محتمل فقط')}</div>
+      <div class="bx-tabs" role="group" aria-label="تصفية المستلمين" style="margin:10px 0">${PF.map(([k, t]) => `<button type="button" class="bx-chip" data-f="${k}" aria-pressed="${k === 'clicked'}">${t}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px"><label for="cr-q" class="bx-sr" style="position:absolute;width:1px;height:1px;overflow:hidden">بحث</label><input id="cr-q" class="bx-input" placeholder="ابحث بالبريد أو الاسم" style="flex:1"><button type="button" class="bs-btn bs-btn-secondary bs-btn-sm" data-csv>تصدير CSV</button></div>
+      <div id="cr-l" aria-live="polite"></div><div class="bx-modal-actions"><button type="button" class="bs-btn bs-btn-ghost" data-x>إغلاق</button></div>`, (m, close) => {
+      m.style.cssText += ';width:min(980px,calc(100vw - 24px));max-width:none'; $$(':scope > *', m).forEach((e) => (e.style.minWidth = 0));
+      let f = 'clicked', off = 0, tm = null, seq = 0; const box = $('#cr-l', m), q = $('#cr-q', m), LIM = 50;
+      const args = (lim, o) => ({ p_campaign: c.id, p_filter: f, p_search: q.value.trim() || null, p_limit: lim, p_offset: o });
+      const load = async () => {
+        const my = ++seq; box.innerHTML = '<p class="bx-hint">جارٍ التحميل…</p>'; let d;
+        try { d = await sb.rpc('campaign_people', args(LIM, off)); } catch (e) { if (my === seq) box.innerHTML = `<p class="bx-formmsg err">${esc(arErr(e))}</p>`; return; }
+        if (my !== seq) return;
+        box.innerHTML = D.table(['المستلم', 'الحالة', 'أُرسلت', 'فتح', 'ضغط', 'دفع'], d.rows.map((r) => [`<b dir="auto">${esc(r.name || '—')}</b><br><small class="bx-muted" dir="ltr">${esc(r.email)}</small>`,
+          `<span class="bx-st bx-st-${(PS[r.status] || ['', 'mute'])[1]}"${r.detail || r.last_error ? ` title="${esc(r.detail || r.last_error)}"` : ''}>${(PS[r.status] || [r.status])[0]}</span>`, r.sent_at ? D.dateTime(r.sent_at) : '—',
+          r.opened_at ? `${D.dateTime(r.opened_at)}${r.open_auto ? '<br><small class="bx-hint">فتح آلي على الأرجح</small>' : ''}` : '—', r.clicked_at ? `${D.dateTime(r.clicked_at)}<br><small class="bx-hint">${r.clicks} مرة</small>` : r.scanner ? '<small class="bx-hint">فحص آلي للرابط</small>' : '—',
+          Number(r.paid) ? D.money(r.paid) : r.signup_at ? 'سجّل حسابًا' : '—']), 'لا توجد نتائج.') + `<div class="bx-btnrow" style="justify-content:space-between"><small class="bx-hint">${v(d.total)} نتيجة</small><span>${off ? '<button type="button" class="bs-btn bs-btn-ghost bs-btn-sm" data-pv>السابق</button>' : ''}${off + LIM < d.total ? '<button type="button" class="bs-btn bs-btn-ghost bs-btn-sm" data-nx>التالي</button>' : ''}</span></div>`;
+        const a = $('[data-pv]', box), b = $('[data-nx]', box); if (a) a.onclick = () => { off -= LIM; load(); }; if (b) b.onclick = () => { off += LIM; load(); };
+      };
+      $$('[data-f]', m).forEach((b) => (b.onclick = () => { f = b.dataset.f; off = 0; $$('[data-f]', m).forEach((y) => y.setAttribute('aria-pressed', String(y === b))); load(); }));
+      q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { off = 0; load(); }, 350); };
+      $('[data-csv]', m).onclick = async (ev) => { ev.target.disabled = true; try { const d = await sb.rpc('campaign_people', args(10000, 0)); D.csv('biosyn-campaign', ['email', 'name', 'status', 'sent_at', 'opened_at', 'opens', 'clicked_at', 'clicks', 'signup_at', 'paid_egp'], d.rows.map((r) => [r.email, r.name, r.status, r.sent_at, r.opened_at, r.opens, r.clicked_at, r.clicks, r.signup_at, r.paid])); } catch (e) { ui.toast(arErr(e)); } ev.target.disabled = false; };
+      $('[data-x]', m).onclick = close; load();
+    });
+  }
 
   window.campaignsAdmin = async function (main) {
     const [list, an, failed] = await Promise.all([sb.get('email_campaigns', { select: '*', order: 'created_at.desc', limit: 200 }).catch(() => []), sb.rpc('campaign_analytics').then((r) => (Array.isArray(r) ? r : null)).catch(() => null)]).then(([l, a]) => [l, a || [], !a]);
     const A = Object.fromEntries(an.map((x) => [x.id, x])), sum = (k) => an.reduce((t, x) => t + Number(x[k] || 0), 0);
-    main.innerHTML = D.panel('حملات البريد', `<p class="bx-hint" style="margin-top:0">اكتب رسالة واختر الجمهور ثم أرسلها. تُرسل الحملات بالتدريج يوميًا مع الدفعة اليومية (الساعة 10:13 الصبح)، ومجموع رسائل المنصة كلها ملتزم بالحد اليومي المضبوط في صفحة «حملة إعادة التفعيل». حملة إعادة التفعيل لها الأولوية، وتأخذ الحملات ما يتبقى. يُستبعد تلقائيًا كل من ألغى الاشتراك في الرسائل، وفي كل رسالة رابط لإلغاء الاشتراك.</p>
-      ${failed ? '<p class="bx-formmsg err" role="alert">تعذّر تحميل نتائج الحملات (الفتح والضغط والشراء). حدّث الصفحة للمحاولة مرة أخرى.</p>' : ''}${an.some((x) => Number(x.sent)) ? `<div style="margin:0 0 18px"><h4 style="margin:0 0 10px">نتائج كل الحملات</h4>${window.EmailStats.funnel([['أُرسلت', sum('sent')], ['فتحوا الرسالة', sum('opened')], ['ضغطوا الزر', sum('clicked')], ['عملوا حساب جديد', sum('new_accounts')], ['اشتروا بعدها', sum('purchases'), D.money(sum('revenue'))]])}${window.EmailStats.note}</div>` : ''}
-      ${D.table(['الحملة', 'الجمهور', 'الحالة', 'التقدم', 'فتحوا', 'ضغطوا', 'حسابات جديدة', 'اشتروا', ''], list.map((c) => { const x = A[c.id] || {}, sn = Number(x.sent || 0), pp = (n) => (sn ? ` <small class="bx-hint">${pc(Number(n || 0), sn)}٪</small>` : ''); return [`<div style="min-width:220px"><b dir="auto">${esc(c.name)}</b><br><small class="bx-hint" dir="auto">${esc(c.subject)}</small></div>`, AUD[c.audience] || c.audience,
-        `<span class="bx-st bx-st-${(ST[c.status] || ['', 'mute'])[1]}">${(ST[c.status] || [c.status])[0]}</span>`, c.total ? `${c.sent} / ${c.total}` : '—',
+    const tracked = an.some((x) => x.delivered != null);
+    main.innerHTML = D.panel('حملات البريد', `<p class="bx-hint" style="margin-top:0">اكتب رسالة واختر الجمهور، ثم أرسلها أو حدّد موعدًا لها. يلتزم مجموع رسائل المنصة بالحد اليومي المضبوط في صفحة «حملة إعادة التفعيل». يُستبعد تلقائيًا كل من ألغى الاشتراك في الرسائل، وفي كل رسالة رابط لإلغاء الاشتراك.</p>
+      ${failed ? '<p class="bx-formmsg err" role="alert">تعذّر تحميل نتائج الحملات (الفتح والضغط والشراء). حدّث الصفحة للمحاولة مرة أخرى.</p>' : ''}${an.some((x) => Number(x.sent)) ? `<div style="margin:0 0 18px"><h4 style="margin:0 0 10px">نتائج كل الحملات</h4>${window.EmailStats.funnel([['أُرسلت', sum('sent')], ...(tracked ? [['وصلت', sum('delivered'), 'منذ تفعيل تتبع الوصول']] : []), ['فتحوا الرسالة', sum('opened'), 'تقريبي'], ['ضغطوا رابطًا', sum('clicked'), sum('clicked_auto') ? 'استُبعد ' + sum('clicked_auto') + ' ضغط آلي' : ''], ['أنشأوا حسابًا بعد الضغط', sum('new_accounts')], ['اشتروا بعد الضغط', sum('purchases'), D.money(sum('revenue'))]])}
+        <p class="bx-hint">${sum('purchases_maybe') ? `عدد من اشتروا خلال 7 أيام من استلام رسالة دون ضغط رابط: ${sum('purchases_maybe')} (${D.money(sum('revenue_maybe'))})، فأثر البريد عليهم محتمل وليس مؤكدًا. ` : ''}يُحسب كل شراء مرة واحدة، لحملة واحدة.</p>${window.EmailStats.note}</div>` : ''}
+      ${D.table(['الحملة', 'الجمهور', 'الحالة', 'أُرسلت', 'فتحوا', 'ضغطوا', 'حسابات جديدة', 'اشتروا', ''], list.map((c) => { const x = A[c.id] || {}, sn = Number(x.sent || 0), pp = (n) => (sn ? ` <small class="bx-hint">${pc(Number(n || 0), sn)}٪</small>` : ''); return [`<div style="min-width:220px"><b dir="auto">${esc(c.name)}</b><br><small class="bx-hint" dir="auto">${esc(c.subject)}</small></div>`, AUD[c.audience] || c.audience,
+        `<span class="bx-st bx-st-${(ST[c.status] || ['', 'mute'])[1]}">${(ST[c.status] || [c.status])[0]}</span>${c.status === 'scheduled' && c.scheduled_at ? `<br><small class="bx-hint">${D.dateTime(c.scheduled_at)}</small>` : ''}`, c.total ? `${sn} / ${c.total}${Number(x.failed) ? `<br><small class="bx-hint">فشلت ${x.failed}</small>` : ''}${Number(x.bounced) ? `<br><small class="bx-hint">ارتدّت ${x.bounced}</small>` : ''}` : '—',
         sn ? `${x.opened || 0}${pp(x.opened)}` : '—', sn ? `${x.clicked || 0}${pp(x.clicked)}` : '—', sn ? String(x.new_accounts || 0) : '—', sn ? `${x.purchases || 0}${Number(x.revenue) ? `<br><small class="bx-hint">${D.money(x.revenue)}</small>` : ''}` : '—',
-        `<button class="bs-btn bs-btn-secondary bs-btn-sm" data-c="${c.id}">فتح</button>`]; }), 'لا توجد حملات بعد.')}`,
+        `<div style="display:flex;gap:6px">${sn ? `<button class="bs-btn bs-btn-secondary bs-btn-sm" data-r="${c.id}">النتائج</button>` : ''}<button class="bs-btn bs-btn-ghost bs-btn-sm" data-c="${c.id}">فتح</button></div>`]; }), 'لا توجد حملات بعد.')}`,
       '<button class="bs-btn bs-btn-primary bs-btn-sm" type="button" id="cp-new">+ حملة جديدة</button>');
     $('#cp-new', main).onclick = () => edit(null);
     $$('[data-c]', main).forEach((b) => (b.onclick = () => edit(list.find((c) => c.id === b.dataset.c))));
+    $$('[data-r]', main).forEach((b) => (b.onclick = () => report(list.find((c) => c.id === b.dataset.r), A[b.dataset.r])));
 
     function edit(c) {
       const x = c || { name: '', subject: '', heading: 'مرحبًا {name} 👋', body: '', cta_label: '', cta_url: '', audience: 'all_users', status: 'draft' };
@@ -137,6 +178,7 @@
             <small class="bx-hint">كل سطر فقرة. اكتب <b dir="ltr">{name}</b> ليُستبدل بالاسم الأول، وضع الكلام بين <b dir="ltr">**نجمتين**</b> ليظهر بخط عريض.</small></div>
           <div class="row2"><div class="bx-field"><label for="cp-cl">نص الزر (اختياري)</label><input id="cp-cl" class="bx-input" value="${esc(x.cta_label || '')}" maxlength="60" ${ro ? 'disabled' : ''} placeholder="مثال: اشترك الآن"></div>
             <div class="bx-field"><label for="cp-cu">رابط الزر</label><input id="cp-cu" class="bx-input" dir="ltr" value="${esc(x.cta_url || '')}" ${ro ? 'disabled' : ''} placeholder="pricing.html أو https://…"></div></div>
+          ${c && (x.status === 'draft' || x.status === 'scheduled') ? `<div class="bx-field"><label for="cp-at">موعد الإرسال (بتوقيت القاهرة، اختياري)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cp-at" type="datetime-local" class="bx-input" dir="ltr" style="flex:1;min-width:200px" ${x.status === 'scheduled' ? 'disabled' : ''} value="${x.scheduled_at ? cairoInput(x.scheduled_at) : ''}"><button type="button" class="bs-btn bs-btn-secondary" data-sch>${x.status === 'scheduled' ? 'إلغاء الموعد' : 'جدولة'}</button></div></div>` : ''}
           <div class="bx-formmsg" aria-live="polite"></div>
           <div id="cp-prev"></div>
           <div class="bx-modal-actions">
@@ -149,7 +191,7 @@
           </div></form>`, (m, close) => {
         const msg = $('.bx-formmsg', m);
         $('[data-x]', m).onclick = close;
-        const count = async () => { const n = await sb.rpc('campaign_audience_count', { p_audience: $('#cp-a', m).value }).catch(() => null); $('#cp-cnt', m).textContent = n == null ? '' : `سيصل إلى ${n} شخص تقريبًا (بعد استبعاد من ألغوا الاشتراك) · يستغرق الإرسال ${Math.max(1, Math.ceil(n / 80))} يوم أو أكثر`; };
+        const count = async () => { const n = await sb.rpc('campaign_audience_info', { p_audience: $('#cp-a', m).value }).catch(() => null); $('#cp-cnt', m).textContent = !n ? '' : `سيصل إلى ${n.total} شخص تقريبًا، بعد استبعاد من ألغوا الاشتراك.` + (Number(n.recent_72h) ? ` تنبيه: استلم ${n.recent_72h} منهم رسالة تسويقية خلال آخر 72 ساعة، واستلم ${n.two_in_week} رسالتين أو أكثر خلال آخر 7 أيام.` : ''); };
         $('#cp-a', m).onchange = count; count();
         const preview = async (id) => { try { const p = await sb.rpc('campaign_preview', { p_id: id }); $('#cp-prev', m).innerHTML = `<p class="bx-hint">معاينة: <b>${esc(p.subject)}</b></p>${frame(p.html)}`; } catch (e) { /* ignore */ } };
         if (c) preview(c.id);
@@ -166,6 +208,14 @@
           } catch (err) { say(msg, arErr(err), 'err'); }
         };
         const t = $('[data-test]', m); if (t) t.onclick = async () => { t.disabled = true; try { await sb.rpc('campaign_send_test', { p_id: c.id, p_email: sb.user.email }); say(msg, `أُرسلت رسالة تجريبية إلى ${sb.user.email} وستصل خلال 5 دقائق.`, 'ok'); } catch (e) { say(msg, arErr(e), 'err'); } t.disabled = false; };
+        const sch = $('[data-sch]', m); if (sch) sch.onclick = async () => {
+          const on = x.status !== 'scheduled', val = $('#cp-at', m).value;
+          if (on && !val) return say(msg, 'اختر الموعد أولًا.', 'err');
+          if (on && sch.dataset.sure !== '1') { sch.dataset.sure = '1'; sch.textContent = 'تأكيد الجدولة'; return say(msg, 'ستُرسل الحملة تلقائيًا في الموعد إلى الجمهور المختار. احفظ أي تعديل أولًا، وأرسل تجربة إلى بريدك.'); }
+          sch.disabled = true;
+          try { await sb.rpc('campaign_schedule', { p_id: c.id, p_at: on ? cairoIso(val) : null }); ui.toast(on ? 'تمت جدولة الحملة' : 'أُلغي الموعد'); close(); D.reload(); }
+          catch (e) { sch.disabled = false; say(msg, /bad schedule/.test(e.message || '') ? 'اختر موعدًا بعد 5 دقائق من الآن على الأقل، وخلال 90 يومًا.' : arErr(e), 'err'); }
+        };
         const go = $('[data-go]', m); if (go) go.onclick = async () => {
           if (go.dataset.sure !== '1') { go.dataset.sure = '1'; go.textContent = 'اضغط مرة أخرى للتأكيد'; say(msg, 'بعد البدء لا يمكن تعديل نص الحملة. أرسل تجربة إلى بريدك أولًا إذا لم تفعل.'); return; }
           go.disabled = true;

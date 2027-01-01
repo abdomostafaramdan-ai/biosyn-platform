@@ -1006,8 +1006,22 @@
 
   // ---------- first-party traffic analytics (admin → «زيارات المنصة»). No IPs, no cookies: an anonymous id in localStorage ----------
   const AI_SRC = [['chatgpt', /chatgpt|openai/], ['perplexity', /perplexity/], ['claude', /claude\.ai|anthropic/], ['gemini', /gemini\.google|bard\.google/], ['copilot', /copilot|bing\.com\/chat/], ['deepseek', /deepseek/]];
-  const REF_SRC = [['google', /(^|\.)google\./], ['bing', /(^|\.)bing\.com$/], ['facebook', /facebook\.com$|(^|\.)fb\.(com|me)$/], ['instagram', /instagram\.com$/], ['x', /(^|\.)(t\.co|twitter\.com|x\.com)$/],
+  const REF_SRC = [['email', /^com\.google\.android\.gm$|^mail\.google\.com$|^outlook\.|^mail\.yahoo|office\.outlook$/], ['linkedin', /^com\.linkedin\.android$/], ['google', /^com\.google\.android\.googlequicksearchbox$|(^|\.)google\./], ['bing', /(^|\.)bing\.com$/], ['facebook', /facebook\.com$|(^|\.)fb\.(com|me)$/], ['instagram', /instagram\.com$/], ['x', /(^|\.)(t\.co|twitter\.com|x\.com)$/],
     ['linkedin', /linkedin\.com$|lnkd\.in$/], ['youtube', /youtube\.com$|youtu\.be$/], ['tiktok', /tiktok\.com$/], ['whatsapp', /whatsapp\.(com|net)$|wa\.me$/], ['telegram', /t\.me$|telegram\.org$/], ['yahoo', /yahoo\./], ['duckduckgo', /duckduckgo\.com$/]];
+  // visible time on the page and whether the visitor did anything (scroll / tap / key). Sent when the tab is hidden or closed; nothing else is recorded
+  function engage(id) {
+    let ms = 0, from = document.hidden ? 0 : performance.now(), act = 0, last = -1;
+    const C = window.BIOSYN, on = (e) => { if (e.isTrusted) act = 1; };
+    ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach((t) => addEventListener(t, on, { passive: true, capture: true }));
+    const flush = () => {
+      if (from) { ms += performance.now() - from; from = 0; }
+      if (ms < 1000 || ms - last < 1000) return;
+      last = ms;
+      try { fetch(C.SUPABASE_URL + '/rest/v1/rpc/track_engage', { method: 'POST', keepalive: true, headers: { apikey: C.SUPABASE_KEY, Authorization: 'Bearer ' + C.SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: { ...id, ms: Math.round(ms), act } }) }).catch(() => {}); } catch {}
+    };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else from = performance.now(); });
+    addEventListener('pagehide', flush);
+  }
   function trackVisit() {
     try {
       const ua = navigator.userAgent || '';
@@ -1018,15 +1032,25 @@
       if (!vid) { vid = rid(); isNew = true; localStorage.setItem('biosyn.vid', vid); }
       const q = new URLSearchParams(location.search), now = Date.now();
       let ses = null; try { ses = JSON.parse(localStorage.getItem('biosyn.ses') || 'null'); } catch {}
+      // came from one of our emails: tie this anonymous visitor to the click, then drop the id from the address bar
+      const ec = q.get('ec');
+      if (ec && /^[0-9a-f-]{36}$/i.test(ec)) {
+        sb.rpc('growth_land', { p_ec: ec, p_vid: vid }).catch(() => {});
+        const u2 = new URL(location.href); u2.searchParams.delete('ec'); history.replaceState(history.state, '', u2.pathname + u2.search + u2.hash);
+      }
       const refHost = (() => { try { return document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch { return ''; } })();
-      const internal = !refHost || /biosyneg\.com$|biosynegypt\.com$|github\.io$|localhost$/.test(refHost);
-      const utm = (q.get('utm_source') || '').toLowerCase();
-      const cmpNow = (q.get('utm_campaign') || '').trim().slice(0, 80), cntNow = (q.get('utm_content') || '').trim().slice(0, 120);
+      // coming back from «sign in with Google» or from a payment page is the same visit, not a new one from Google
+      const internal = !refHost || /biosyneg\.com$|biosynegypt\.com$|github\.io$|localhost$|^accounts\.google\.|(^|\.)(fawaterk|fawaterak|fawaterkstage|paymob|paymobsolutions|stripe|paypal)\.com$/.test(refHost);
+      // our own banners and popups carry a utm_source too: they must not start a new session or replace the source that really brought the visitor
+      const onSite = /^(site|popup|course|bf_page)$/i.test(q.get('utm_source') || '');
+      const uq = (k) => (onSite ? '' : (q.get(k) || '').trim());
+      const utm = uq('utm_source').toLowerCase();
+      const cmpNow = uq('utm_campaign').slice(0, 80), cntNow = uq('utm_content').slice(0, 120);
       if (!ses || now - ses.t > 30 * 60e3 || (utm && utm !== ses.utm) || (cmpNow && cmpNow !== ses.cmp) || (cntNow && cntNow !== ses.cnt) || (!internal && refHost !== ses.ref)) {   // new session, or a new campaign/referral inside it
         const hit = (list, v) => (list.find(([, re]) => re.test(v)) || [])[0];
         const src = utm ? (hit(AI_SRC, utm) || utm.slice(0, 40)) : internal ? 'direct' : (hit(AI_SRC, refHost) || hit(REF_SRC, refHost) || refHost);
         // ad attribution: keep the campaign / ad name for the whole session (Meta fills utm_content with the ad name)
-        const u = (k, n) => (q.get(k) || '').trim().slice(0, n);
+        const u = (k, n) => uq(k).slice(0, n);
         ses = { id: rid(), src, ref: internal ? '' : refHost, utm, cmp: u('utm_campaign', 80), cnt: u('utm_content', 120), med: u('utm_medium', 40), fb: q.has('fbclid') ? 1 : 0 };
       }
       ses.t = now; localStorage.setItem('biosyn.ses', JSON.stringify(ses));
@@ -1034,8 +1058,8 @@
       const br = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Other';
       const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
       const path = (here() === 'index.html' ? location.pathname.replace(/[^/]*$/, '') : location.pathname.replace(/[^/]*$/, '') + here()) + (document.body.dataset.page === 'course' && q.get('c') ? '?c=' + q.get('c') : '');
-      const send = (cc) => sb.rpc('track_visit', { p: { vid, sid: ses.id, path, ref: ses.ref, src: ses.src, cc: cc || '', dev, br, os, lang: (document.documentElement.lang || 'ar').slice(0, 5), new: isNew, cmp: ses.cmp || '', cnt: ses.cnt || '', med: ses.med || '', fb: ses.fb || 0 } }).catch(() => {});
-      Promise.race([REGION, new Promise((r) => setTimeout(() => r(null), 4500))]).then((R) => send(R && R.at ? R.country : ''));
+      const send = (cc) => sb.rpc('track_visit', { p: { vid, sid: ses.id, path, ref: ses.ref || (onSite ? 'on-site:' + (q.get('utm_medium') || q.get('utm_source')) : ''), src: ses.src, cc: cc || '', dev, br, os, lang: (document.documentElement.lang || 'ar').slice(0, 5), new: isNew, cmp: ses.cmp || '', cnt: ses.cnt || '', med: ses.med || '', fb: ses.fb || 0 } }).catch(() => {});
+      Promise.race([REGION, new Promise((r) => setTimeout(() => r(null), 4500))]).then((R) => send(R && R.at ? R.country : '')).then(() => engage({ vid, sid: ses.id, path }));
     } catch {}
   }
 

@@ -22,22 +22,19 @@
   const country = (k) => { try { CN = CN || new Intl.DisplayNames([en() ? 'en' : 'ar'], { type: 'region' }); } catch (e) {} return k === '??' || k === '—' ? L('غير معروف', 'Unknown') : (CN && /^[A-Z]{2}$/.test(k) && CN.of(k)) || k; };
   const flag = (k) => (/^[A-Z]{2}$/.test(k) ? String.fromCodePoint(...[...k].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '🌐');
   const SRC = { direct: ['مباشر', 'Direct'], google: ['Google'], bing: ['Bing'], facebook: ['Facebook'], instagram: ['Instagram'], x: ['X'], linkedin: ['LinkedIn'], youtube: ['YouTube'], tiktok: ['TikTok'], whatsapp: ['WhatsApp'], telegram: ['Telegram'],
-    chatgpt: ['🤖 ChatGPT'], perplexity: ['🤖 Perplexity'], claude: ['🤖 Claude'], gemini: ['🤖 Gemini'], copilot: ['🤖 Copilot'], deepseek: ['🤖 DeepSeek'], reactivation: ['حملة إعادة التفعيل', 'Reactivation emails'], email: ['البريد', 'Email'] };
+    chatgpt: ['🤖 ChatGPT'], perplexity: ['🤖 Perplexity'], claude: ['🤖 Claude'], gemini: ['🤖 Gemini'], copilot: ['🤖 Copilot'], deepseek: ['🤖 DeepSeek'], email: ['البريد', 'Email'], meta: ['إعلانات Meta', 'Meta ads'], reddit: ['Reddit'], baidu: ['Baidu'] };
   const src = (k) => { const s = SRC[k]; return s ? (en() && s[1]) || s[0] : k; };
   const PURPOSE = { subscription: ['اشتراك', 'Subscription'], interactive_course: ['دورة تفاعلية', 'Interactive course'], consultation: ['استشارة', 'Consultation'] };
   const REQ = { instructor_recorded: ['محاضر · دورة مسجلة', 'Instructor · recorded'], instructor_interactive: ['محاضر · دورة تفاعلية', 'Instructor · interactive'], instructor_recording_help: ['محاضر · مساعدة في التسجيل', 'Instructor · recording help'], institution: ['مؤسسة', 'Institution'], consultation: ['استشارة', 'Consultation'], refund: ['استرداد', 'Refund'] };
   const tr = (m, k) => (m[k] ? (en() ? m[k][1] || m[k][0] : m[k][0]) : k);
   const PAGES = { '/': ['الرئيسية', 'Home'], '/courses.html': ['الدورات المسجلة', 'Recorded courses'], '/interactive.html': ['الدورات التفاعلية', 'Live courses'], '/pricing.html': ['الأسعار', 'Pricing'], '/login.html': ['تسجيل الدخول', 'Sign in'], '/account.html': ['لوحة الطالب', 'Student dashboard'], '/watch.html': ['صفحة المشاهدة', 'Player'], '/blog.html': ['المدونة', 'Blog'], '/news.html': ['الأخبار والفعاليات', 'News & events'], '/about.html': ['من نحن', 'About'], '/teach.html': ['انضم كمحاضر', 'Teach'], '/instructors.html': ['المحاضرون', 'Instructors'], '/consultations.html': ['الاستشارات', 'Consultations'], '/verify.html': ['التحقق من الشهادات', 'Verify certificate'] };
   const page = (p) => (PAGES[p] ? tr(PAGES, p) : /^\/course-/.test(p) ? L('دورة: ', 'Course: ') + p.replace(/^\/course-|\.html$/g, '') : /^\/blog-/.test(p) ? L('مقال: ', 'Article: ') + p.replace(/^\/blog-|\.html$/g, '') : p);
-  const CST = { draft: ['مسودة', 'Draft'], sending: ['قيد الإرسال', 'Sending'], done: ['اكتملت', 'Done'], paused: ['متوقفة', 'Paused'], finished: ['اكتملت', 'Finished'] };
+  const CST = { draft: ['مسودة', 'Draft'], sending: ['قيد الإرسال', 'Sending'], done: ['اكتملت', 'Done'], paused: ['متوقفة', 'Paused'], scheduled: ['مجدولة', 'Scheduled'] };
   const DEV = { mobile: ['هاتف', 'Mobile'], desktop: ['كمبيوتر', 'Desktop'], tablet: ['تابلت', 'Tablet'], unknown: ['غير معروف', 'Unknown'] };
   const DAYS = [['الأحد', 'Sun'], ['الإثنين', 'Mon'], ['الثلاثاء', 'Tue'], ['الأربعاء', 'Wed'], ['الخميس', 'Thu'], ['الجمعة', 'Fri'], ['السبت', 'Sat']];
   const RANGES = [['7d', 'آخر 7 أيام', 'Last 7 days', 7], ['30d', 'آخر 30 يومًا', 'Last 30 days', 30], ['90d', 'آخر 90 يومًا', 'Last 90 days', 90], ['month', 'هذا الشهر', 'This month'], ['year', 'هذه السنة', 'This year'], ['12m', 'آخر 12 شهرًا', 'Last 12 months', 365]];
-  const startOf = (k) => {
-    const d = new Date(), r = RANGES.find((x) => x[0] === k);
-    if (k === 'month') { d.setDate(1); d.setHours(0, 0, 0, 0); } else if (k === 'year') { d.setMonth(0, 1); d.setHours(0, 0, 0, 0); } else d.setTime(d.getTime() - r[3] * 864e5);
-    return d.toISOString();
-  };
+  // whole Cairo days (today included), the same rule as «زيارات المنصة», so both pages show the same numbers
+  const startOf = (k) => (k === 'month' || k === 'year' ? D.cairoStart(0, k) : D.cairoStart(RANGES.find((x) => x[0] === k)[3] - 1)).toISOString();
   const METRICS = [['visitors', 'الزوار', 'Visitors', '#8ea2ff'], ['signups', 'حسابات جديدة', 'Sign-ups', '#c6f84a'], ['revenue', 'الإيرادات', 'Revenue', '#ffd76a'], ['learners', 'متعلمون نشطون', 'Active learners', '#7ee7c8']];
   const KEY = 'biosyn.admin.insights';
   const pref = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } })();
@@ -85,7 +82,7 @@
     const add = (lvl, text, view) => out.push(`<${view ? `a href="#${view}"` : 'div'} class="in-alert ${lvl}">${text}</${view ? 'a' : 'div'}>`);
     if (N(k.new_requests)) add('warn', L(`${n(k.new_requests)} طلب جديد في صندوق الطلبات بانتظار المراجعة`, `${n(k.new_requests)} new request(s) waiting for review`), 'requests');
     if (N(s.waiting)) add('warn', L(`${n(s.waiting)} محادثة بانتظار ردّك` + (s.oldest_wait_h ? ` · أقدمها منذ ${n(s.oldest_wait_h)} ساعة` : ''), `${n(s.waiting)} conversation(s) waiting for your reply` + (s.oldest_wait_h ? ` · oldest ${n(s.oldest_wait_h)}h` : '')), 'tickets');
-    if (N(k.pending_orders)) add('info', L(`${n(k.pending_orders)} عملية دفع لم تكتمل في الفترة — فرصة للمتابعة مع العملاء`, `${n(k.pending_orders)} unfinished checkout(s) — follow up with these customers`), 'payments');
+    if (N(k.pending_orders)) add('info', L(`${n(k.pending_orders)} شخص بدأ الدفع ولم يكمله في الفترة — فرصة للمتابعة مع العملاء`, `${n(k.pending_orders)} person(s) started checkout and did not finish — follow up with these customers`), 'payments');
     if (N(k.expiring_7d)) add('info', L(`${n(k.expiring_7d)} اشتراك ينتهي خلال 7 أيام — أرسل لهم عرض تجديد`, `${n(k.expiring_7d)} subscription(s) end within 7 days — send a renewal offer`), 'users');
     if (N(k.emails_failed)) add('danger', L(`${n(k.emails_failed)} رسالة بريد فشل إرسالها في الفترة`, `${n(k.emails_failed)} email(s) failed in this period`), 'emails');
     const r = d.reactivation || {};
@@ -150,7 +147,7 @@
         <div class="bx-stats in-kpis">
           ${tile(L('الإيرادات', 'Revenue'), money(k.revenue[0]), k.revenue[0], k.revenue[1], spark(col('revenue'), '#ffd76a'), L(`معدل شهري ≈ ${money(runRate)}`, `≈ ${money(runRate)} / month`))}
           ${tile(L('عمليات الدفع', 'Orders'), n(k.orders[0]), k.orders[0], k.orders[1], '', L(`متوسط الطلب ${money(aov)}`, `Avg. order ${money(aov)}`))}
-          ${tile(L('الزوار', 'Visitors'), n(k.visitors[0]), k.visitors[0], k.visitors[1], spark(col('visitors'), '#8ea2ff'), L(`${n(k.pageviews)} مشاهدة · ${n(k.sessions)} جلسة`, `${n(k.pageviews)} views · ${n(k.sessions)} sessions`))}
+          ${tile(L('الزوار', 'Visitors'), n(k.visitors[0]), k.visitors[0], k.visitors[1], spark(col('visitors'), '#8ea2ff'), L(`${n(k.pageviews)} مشاهدة · ${n(k.sessions)} جلسة · استُبعد ${n(k.visitors_auto)} زائر آلي`, `${n(k.pageviews)} views · ${n(k.sessions)} sessions · ${n(k.visitors_auto)} automated excluded`))}
           ${tile(L('حسابات جديدة', 'New accounts'), n(k.signups[0]), k.signups[0], k.signups[1], spark(col('signups'), '#c6f84a'), L(`الإجمالي ${n(k.users_total)}`, `${n(k.users_total)} total`))}
           ${tile(L('متعلمون نشطون', 'Active learners'), n(k.learners[0]), k.learners[0], k.learners[1], spark(col('learners'), '#7ee7c8'), L(`${n(k.completions)} محاضرة مكتملة`, `${n(k.completions)} lectures completed`))}
           ${tile(L('اشتراكات سارية', 'Active subscriptions'), n(k.active_subs), 0, 0, '', L(`${n(k.expiring_7d)} تنتهي خلال 7 أيام`, `${n(k.expiring_7d)} end within 7 days`))}
@@ -176,8 +173,8 @@
         <div class="tx-grid2">
           ${D.panel(L('البريد والحملات', 'Email & campaigns'), `<div class="bx-stats in-mini">${D.stat(L('أُرسلت في الفترة', 'Sent in period'), n(k.emails_sent))}${D.stat(L('في الانتظار', 'Queued'), n(k.emails_queued))}${D.stat(L('فشلت', 'Failed'), n(k.emails_failed))}</div>
             <h4 class="in-h">${L('حملة إعادة تفعيل مستخدمي المنصة القديمة', 'Legacy users reactivation')}</h4>
-            <div class="in-prog"><i style="width:${pct(N(r.total) - N(r.queued), r.total)}%"></i></div>
-            <p class="bx-hint" style="margin:6px 0 0">${L(`${n(r.total)} مستخدم · أُرسل إلى ${n(N(r.total) - N(r.queued))} · فعّلوا حساباتهم ${n(r.activated)} (${p1(pct(r.activated, N(r.total) - N(r.queued)))}) · ألغوا الاشتراك ${n(r.unsubscribed)}`, `${n(r.total)} users · reached ${n(N(r.total) - N(r.queued))} · activated ${n(r.activated)} (${p1(pct(r.activated, N(r.total) - N(r.queued)))}) · unsubscribed ${n(r.unsubscribed)}`)}</p>
+            <div class="in-prog"><i style="width:${pct(r.sent, r.total)}%"></i></div>
+            <p class="bx-hint" style="margin:6px 0 0">${L(`${n(r.total)} مستخدم · أُرسل إلى ${n(r.sent)} · فعّلوا حساباتهم بعد الرسالة ${n(r.activated_after)} (${p1(pct(r.activated_after, r.sent))}) · ألغوا الاشتراك ${n(r.unsubscribed)}`, `${n(r.total)} users · emailed ${n(r.sent)} · activated after the email ${n(r.activated_after)} (${p1(pct(r.activated_after, r.sent))}) · unsubscribed ${n(r.unsubscribed)}`)}</p>
             ${(d.campaigns || []).length ? `<h4 class="in-h">${L('آخر حملات البريد', 'Latest campaigns')}</h4><ul class="tx-list">${d.campaigns.map((c) => `<li><span class="tx-name" dir="auto">${esc(c.name)}</span><span class="tx-num">${n(c.sent)} / ${n(c.total)}<small>${esc(tr(CST, c.status))}</small></span><i style="width:${pct(c.sent, c.total)}%"></i></li>`).join('')}</ul>` : ''}`)}
           ${D.panel(L('الدعم والطلبات', 'Support & requests'), `<div class="bx-stats in-mini">${D.stat(L('محادثات مفتوحة', 'Open conversations'), n(k.open_tickets))}${D.stat(L('بانتظار الرد', 'Awaiting reply'), n(sup.waiting))}${D.stat(L('أقدم انتظار', 'Oldest wait'), sup.oldest_wait_h == null ? '—' : n(sup.oldest_wait_h) + L(' ساعة', 'h'))}</div>
             <h4 class="in-h">${L('الطلبات الواردة في الفترة', 'Requests received in period')}</h4>${bars(sup.requests_by_type || [], (x) => esc(tr(REQ, x.k)) + (N(x.open) ? ` <small class="in-d down">${n(x.open)} ${L('مفتوح', 'open')}</small>` : ''))}`)}
