@@ -10,6 +10,9 @@ import { STREAM, accountKey, defaultLib, ensureReferrers, libKey, listLibraries,
 //                                                         demo on the instructor sign-up form; capped per IP and per day
 //   { action: 'invite_info' | 'create_invite_demo' | 'confirm_invite_demo', token, ref? }
 //                                                      -> the same demo from an emailed link (earlier applicants)
+//   { action: 'demo_done', ref }                       -> the browser finished a demo: check with Bunny right away
+//   { action: 'sweep_demos' }                          -> cron: check unfinished demos, e-mail whoever got stuck (returns nothing)
+//   { action: 'delete_test', video_id }                -> admin: remove a video whose title contains [اختبار]
 //   { action: 'create_admin', title }                  -> admin: TUS slot for a lecture
 //   { action: 'import', lesson_id } / 'import_all'     -> Bunny downloads a lesson's Drive/Dropbox link
 //   { action: 'preview', lesson_id | video_id, library_id? } -> staff: player URL
@@ -24,6 +27,24 @@ async function createVideo(lib: string, title: string) {
 async function tusAuth(lib: string, guid: string) {
   const expire = Math.floor(Date.now() / 1000) + 24 * 3600;
   return { library_id: lib, video_id: guid, expire, signature: await sha256Hex(lib + (await libKey(lib)) + expire + guid), endpoint: `${STREAM}/tusupload` };
+}
+
+// what Bunny has for a demo slot. 0 = the file never arrived in full, 4 = playable, 5/6 = unreadable file
+async function demoState(lib: string, guid: string) {
+  const r = await fetch(`${STREAM}/library/${lib}/videos/${guid}`, { headers: { AccessKey: await libKey(lib), accept: 'application/json' } });
+  if (r.status === 404) return { video_id: guid, state: 'broken', length: 0 };
+  if (!r.ok) return null;
+  const v = await r.json(), st = Number(v.status ?? 0);
+  return { video_id: guid, state: st === 0 ? 'waiting' : st === 4 ? 'ready' : st === 5 || st === 6 ? 'broken' : 'processing', length: Number(v.length ?? 0) };
+}
+// right after the last byte Bunny may need a moment to leave status 0
+async function demoArrived(sb: any, lib: string, guid: string) {
+  for (let i = 0; i < 4; i++) {
+    const d = await demoState(lib, guid).catch(() => null);
+    if (d && d.state !== 'waiting') { await sb.rpc('demo_state_apply', { p_rows: [d] }); return d.state !== 'broken'; }
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  return false;
 }
 
 // share links -> direct download links (file must be shared "anyone with the link")
@@ -71,11 +92,13 @@ Deno.serve(withCors(async (req) => {
     if (!uploadsReady()) return json({ error: 'uploads not configured' }, 503);
     const ip = (req.headers.get('x-forwarded-for') ?? 'na').split(',')[0].trim();
     const hit = async (k: string, n: number) => (await sb.rpc('chat_hit', { p_key: k, p_limit: n })).data !== false;
-    if (!(await hit('demo-ip:' + ip, 6)) || !(await hit('demo-all', 300))) return json({ error: 'too many uploads, try again tomorrow' }, 429);
+    if (!(await hit('demo-ip:' + ip, 12)) || !(await hit('demo-all', 300))) return json({ error: 'too many uploads, try again tomorrow' }, 429);
     try {
       const lib = defaultLib(), who = String(body.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Applicant';
+      const email = String(body.email ?? '').trim().toLowerCase().slice(0, 200) || null;
       const guid = await createVideo(lib, `Instructor demo — ${who}`);
-      await sb.from('signup_demos').insert({ video_id: guid, library_id: lib, ip });
+      const { error } = await sb.from('signup_demos').insert({ video_id: guid, library_id: lib, ip, name: who, email });
+      if (error) throw new Error('slot not recorded');
       return json(await tusAuth(lib, guid));
     } catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
   }
@@ -86,12 +109,16 @@ Deno.serve(withCors(async (req) => {
   if (body.action === 'invite_info' || body.action === 'create_invite_demo' || body.action === 'confirm_invite_demo') {
     const tok = String(body.token ?? '');
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tok)) return json({ error: 'invalid link' }, 404);
-    const { data: inv } = await sb.from('demo_video_invites').select('token,name,uploaded_at,pending_ref').eq('token', tok).maybeSingle();
+    const { data: inv } = await sb.from('demo_video_invites').select('token,name,email,uploaded_at,pending_ref').eq('token', tok).maybeSingle();
     if (!inv) return json({ error: 'invalid link' }, 404);
     if (body.action === 'invite_info') return json({ name: (inv as any).name ?? '', uploaded: !!(inv as any).uploaded_at });
     if (body.action === 'confirm_invite_demo') {
-      const { data: ok } = await sb.rpc('demo_invite_attach', { p_token: tok, p_ref: String(body.ref ?? '') });
-      return ok ? json({ ok: true }) : json({ error: 'not attached' }, 409);
+      const ref = String(body.ref ?? ''), [rl, rv] = ref.split('/');
+      if ((inv as any).pending_ref !== ref) return json({ error: 'not attached' }, 409);
+      // the sweep inside demo_state_apply attaches it; the direct call covers a slow Bunny status
+      if (!(await demoArrived(sb, rl, rv))) return json({ error: 'not received' }, 409);
+      await sb.rpc('demo_invite_attach', { p_token: tok, p_ref: ref });
+      return json({ ok: true });
     }
     if (!uploadsReady()) return json({ error: 'uploads not configured' }, 503);
     const ip = (req.headers.get('x-forwarded-for') ?? 'na').split(',')[0].trim();
@@ -100,10 +127,31 @@ Deno.serve(withCors(async (req) => {
     try {
       const lib = defaultLib(), who = String((inv as any).name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Instructor';
       const guid = await createVideo(lib, `Instructor demo — ${who}`);
-      await sb.from('signup_demos').insert({ video_id: guid, library_id: lib, ip });
+      await sb.from('signup_demos').insert({ video_id: guid, library_id: lib, ip, name: who, email: (inv as any).email ?? null });
       await sb.from('demo_video_invites').update({ pending_ref: `${lib}/${guid}` }).eq('token', tok);
       return json(await tusAuth(lib, guid));
     } catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
+  }
+
+  if (body.action === 'demo_done') {
+    const m = String(body.ref ?? '').match(/^(\d{1,12})\/([0-9a-f-]{36})$/);
+    if (!m) return json({ error: 'bad ref' }, 400);
+    const { data: d } = await sb.from('signup_demos').select('video_id,state').eq('library_id', m[1]).eq('video_id', m[2]).maybeSingle();
+    if (!d) return json({ error: 'bad ref' }, 404);
+    if ((d as any).state === 'ready') return json({ ok: true });
+    if ((await sb.rpc('chat_hit', { p_key: 'demo-done:' + m[2], p_limit: 30 })).data === false) return json({ error: 'too many' }, 429);
+    return json({ ok: await demoArrived(sb, m[1], m[2]) });
+  }
+  // no caller check needed: it takes no input, returns nothing and runs at most once every 5 minutes
+  if (body.action === 'sweep_demos') {
+    if (!uploadsReady() || (await sb.rpc('chat_hit', { p_key: 'demo-sweep:' + Math.floor(Date.now() / 300000), p_limit: 1 })).data === false) return json({ ok: true });
+    const { data: rows } = await sb.from('signup_demos').select('video_id,library_id').in('state', ['waiting', 'processing'])
+      .gt('created_at', new Date(Date.now() - 30 * 86400e3).toISOString()).order('checked_at', { ascending: true, nullsFirst: true }).limit(80);
+    const out: unknown[] = [];
+    for (const r of (rows ?? []) as any[]) { const d = await demoState(r.library_id, r.video_id).catch(() => null); if (d) out.push(d); }
+    if (out.length) { const { error } = await sb.rpc('demo_state_apply', { p_rows: out }); if (error) console.error('demo_state_apply', error.message); }
+    const { error } = await sb.rpc('demo_nudge'); if (error) console.error('demo_nudge', error.message);
+    return json({ ok: true });
   }
 
   const user = await currentUser(req);
@@ -158,6 +206,14 @@ Deno.serve(withCors(async (req) => {
       if (!(await isRole('is_admin'))) return json({ error: 'admin only' }, 403);
       const guid = await createVideo(lib, String(body.title || 'Lecture'));
       return json(await tusAuth(lib, guid));
+    }
+    if (body.action === 'delete_test') {
+      if (!(await isRole('is_admin'))) return json({ error: 'admin only' }, 403);
+      const guid = String(body.video_id ?? ''), h = { AccessKey: await libKey(lib), accept: 'application/json' };
+      if (!/^[0-9a-f-]{36}$/.test(guid)) return json({ error: 'bad id' }, 400);
+      const v = await fetch(`${STREAM}/library/${lib}/videos/${guid}`, { headers: h }).then((r) => r.json()).catch(() => ({}));
+      if (!String(v.title ?? '').includes('[اختبار]')) return json({ error: 'not a test video' }, 409);
+      return json({ ok: (await fetch(`${STREAM}/library/${lib}/videos/${guid}`, { method: 'DELETE', headers: h })).ok });
     }
     if (body.action === 'preview') {
       if (!(await isRole('is_staff'))) return json({ error: 'staff only' }, 403);

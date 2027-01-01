@@ -58,9 +58,9 @@
       let vid = null;
       if (isInst(k)) {
         const el = $('#' + k + '-vid'); vid = el && el.files && el.files[0];
-        if (!vid) return { err: 'ارفع فيديو شرح قصير (3 دقائق بحد أقصى)، ده إلزامي عشان نتعرف على أسلوبك في الشرح.', el: '#' + k + '-vid' };
+        if (!vid) return { err: 'ارفع فيديو شرح قصيرًا، لا يزيد على 3 دقائق. الفيديو إلزامي لنتعرّف على أسلوبك في الشرح.', el: '#' + k + '-vid' };
         if (!/^video\//.test(vid.type) && !/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(vid.name)) return { err: 'اختر ملف فيديو (MP4 أو MOV).', el: '#' + k + '-vid' };
-        if (vid.size > DEMO_MAX_BYTES) return { err: 'الفيديو أكبر من 1 جيجا، صوّره بجودة أقل.', el: '#' + k + '-vid' };
+        if (vid.size > 1073741824) return { err: 'حجم الفيديو أكبر من 1 جيجابايت. صوّره بجودة أقل.', el: '#' + k + '-vid' };
       }
       return { wa, inst: isInst(k), sp: $('#' + k + '-sp').value.trim(), tt: $('#' + k + '-tt').value, cv, vid };
     };
@@ -71,47 +71,37 @@
       catch (x) { throw new Error(/mime|type/i.test(x.message) ? 'نوع الملف غير مدعوم، ارفع PDF أو Word أو صورة.' : /size|large|exceed/i.test(x.message) ? 'الملف أكبر من 10 ميجا.' : 'تعذّر رفع الملف، حاول مرة أخرى.'); }
       return 'applications/' + path;
     };
-    // Teaching demo video (3 minutes max) -> Bunny Stream over TUS, straight from the browser.
-    // The slot comes from bunny-upload `create_signup_demo`, which works before the account exists.
-    const DEMO_MAX_SECONDS = 185, DEMO_MAX_BYTES = 1024 * 1024 * 1024;
-    const fmtDur = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-    // duration is read in the browser first, so an over-long take is caught before a long upload
-    const probeDemo = (f) => new Promise((res) => {
-      const v = document.createElement('video'), u = URL.createObjectURL(f); let done = false;
-      const end = (d) => { if (done) return; done = true; URL.revokeObjectURL(u); res(d); };
-      v.preload = 'metadata'; v.onloadedmetadata = () => end(Number.isFinite(v.duration) ? v.duration : null); v.onerror = () => end(null);
-      v.src = u; setTimeout(() => end(null), 8000);
-    });
-    const checkDemo = async (k, f) => {
-      const d = await probeDemo(f);
-      if (d && d > DEMO_MAX_SECONDS) return { err: `الفيديو مدته ${fmtDur(d)} والحد الأقصى 3 دقائق. قصّه وارفعه تاني.`, el: '#' + k + '-vid' };
-      return {};
-    };
+    // Teaching demo video (3 minutes max) -> Bunny Stream, through js/demo-upload.js. The order matters: the place on Bunny is reserved
+    // first, the application is filed with it, and only then the file is sent. A slow or dropped connection can no longer lose the applicant;
+    // bunny-upload `sweep_demos` checks every unfinished upload and e-mails a link to finish it.
+    const checkDemo = async (k, f) => { const err = await DemoUpload.check(f); return err ? { err, el: '#' + k + '-vid' } : {}; };
     ['r', 'c'].forEach((k) => { const el = $('#' + k + '-vid'); if (el) el.onchange = async () => { const f = el.files[0]; if (!f) return; const c = await checkDemo(k, f); el.setCustomValidity(c.err || ''); if (c.err) { el.reportValidity(); } }; });
-    let tusP = null;
-    const loadTus = () => window.tus ? Promise.resolve() : (tusP = tusP || new Promise((ok, no) => {
-      const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tus-js-client@4.1.0/dist/tus.min.js';
-      s.onload = ok; s.onerror = () => { tusP = null; no(new Error('تعذّر تحميل أداة رفع الفيديو، حاول مرة أخرى.')); }; document.head.appendChild(s);
-    }));
-    // -> '<library>/<video>' ; onPct(0..100) for the button label
-    const uploadDemo = async (k, f, name, onPct) => {
-      await loadTus();
-      let a; try { a = await sb.fn('bunny-upload', { action: 'create_signup_demo', name }); }
-      catch (x) { throw new Error(/too many/i.test(x.message) ? 'وصلت للحد اليومي لرفع الفيديوهات، حاول بكرة.' : /not configured/i.test(x.message) ? 'رفع الفيديو متوقف مؤقتًا، حاول بعد شوية.' : 'تعذّر تجهيز رفع الفيديو، حاول مرة أخرى.'); }
-      const bar = $('#' + k + '-vprog'); if (bar) bar.hidden = false;
-      await new Promise((ok, no) => {
-        const up = new window.tus.Upload(f, {
-          endpoint: a.endpoint, retryDelays: [0, 3000, 5000, 10000, 20000, 60000], chunkSize: 50 * 1024 * 1024,
-          headers: { AuthorizationSignature: a.signature, AuthorizationExpire: String(a.expire), VideoId: a.video_id, LibraryId: String(a.library_id) },
-          metadata: { filetype: f.type || 'video/mp4', title: 'Instructor demo — ' + (name || '') },
-          onError: () => no(new Error('توقف رفع الفيديو، اتأكد من النت وحاول مرة أخرى.')),
-          onProgress: (s, t) => { const p = Math.floor((s / t) * 100); if (bar) bar.firstElementChild.style.width = p + '%'; onPct && onPct(p); },
-          onSuccess: ok,
-        });
-        up.start();
-      });
-      return a.library_id + '/' + a.video_id;
-    };
+    const demoSlot = (f, name, email) => DemoUpload.slot('signup', f, () => sb.fn('bunny-upload', { action: 'create_signup_demo', name, email }));
+    // replaces the form once the application is filed: progress, retry, or finish later from the e-mailed link. Resolves true when the video arrived
+    const demoPanel = (f, slot) => new Promise((resolve) => {
+      const card = $('.bx-auth-card'), kids = [...card.children], prev = kids.map((c) => c.hidden); kids.forEach((c) => (c.hidden = true));
+      card.insertAdjacentHTML('beforeend', `<div id="demo-up" style="padding:6px 0"><h1 style="margin:0 0 10px" tabindex="-1" id="du-h">وصل طلبك، ويتبقى رفع الفيديو</h1>
+        <p class="bx-muted" style="margin:0 0 14px">سجّلنا بياناتك وسيرتك الذاتية. اترك هذه الصفحة مفتوحة حتى يكتمل الرفع. إذا انقطع الإنترنت فسيكمل الرفع من حيث توقف.</p>
+        <div class="bx-prog" id="du-bar"><i style="width:0%"></i></div><div class="bx-formmsg" id="du-msg" role="status" aria-live="polite" style="margin-top:10px">جارٍ بدء الرفع…</div>
+        <div class="bx-btnrow" style="flex-wrap:wrap;gap:10px;margin-top:14px"><button type="button" class="bs-btn bs-btn-primary" id="du-go" hidden>أكمل الرفع</button><button type="button" class="bs-btn bs-btn-ghost" id="du-later">سأرفعه لاحقًا</button></div></div>`);
+      window.scrollTo({ top: 0, behavior: 'smooth' }); $('#du-h').focus({ preventScroll: true });
+      const msg = $('#du-msg'), go = $('#du-go'), bar = $('#du-bar').firstElementChild; let over = false;
+      const end = (ok) => { if (over) return; over = true; $('#demo-up').remove(); kids.forEach((c, i) => (c.hidden = prev[i])); resolve(ok); };
+      const run = async () => {
+        go.hidden = true; msg.className = 'bx-formmsg';
+        try {
+          await DemoUpload.send(f, slot, (x) => { if (over) return; if (x.waiting) { msg.textContent = 'انقطع الاتصال، نحاول مرة أخرى…'; return; } bar.style.width = x.pct + '%'; msg.textContent = `جارٍ الرفع… ${x.pct}% (${x.text})`; });
+          msg.textContent = 'نتأكد من وصول الفيديو…';
+          const r = await sb.fn('bunny-upload', { action: 'demo_done', ref: DemoUpload.ref(slot) }).catch(() => ({ ok: true })); // unsure: the sweep checks it
+          DemoUpload.forget('signup');
+          if (!r.ok) throw new Error('لم نتمكن من قراءة ملف الفيديو. سنرسل إليك رابطًا على بريدك لرفعه بصيغة MP4.');
+          end(true);
+        } catch (x) { if (over) return; msg.className = 'bx-formmsg err'; msg.textContent = x.message; go.hidden = /صيغة MP4/.test(x.message); }
+      };
+      go.onclick = run; $('#du-later').onclick = () => { if (confirm('لن يكتمل طلبك دون الفيديو. سنرسل إليك رابطًا على بريدك الإلكتروني لرفعه لاحقًا. هل تريد المتابعة؟')) { over = false; end(false); } };
+      run();
+    });
+    const INST_LATER = 'وصل طلبك. يتبقى فيديو الشرح، وسيصلك رابط رفعه على بريدك الإلكتروني خلال ساعات.';
     const INST_OK = 'تم إنشاء حسابك ووصل طلب الانضمام كمحاضر لفريق Biosyn. سنراجعه ونتواصل معك على الواتساب أو البريد، وبعد الموافقة تظهر لك «لوحة المحاضر» من نفس الحساب.';
     wireExtras('r'); wireExtras('c');
     // signed in (email or just back from Google): make sure we have a phone, then continue
@@ -163,18 +153,16 @@
         if (x.err) { m.className = 'bx-formmsg err'; m.textContent = x.err; $(x.el).focus(); return; }
         const b = $('button[type=submit]', f); b.disabled = true;
         try {
-          let docs = null;
-          let demo = null;
-          if (x.inst) {
-            const c = await checkDemo('c', x.vid); if (c.err) { b.disabled = false; m.className = 'bx-formmsg err'; m.textContent = c.err; $(c.el).focus(); return; }
-            m.className = 'bx-formmsg'; m.textContent = 'جارٍ رفع الملف…'; docs = await uploadCv(x.cv);
-            demo = await uploadDemo('c', x.vid, sb.user.user_metadata && sb.user.user_metadata.full_name || sb.user.email, (p) => { m.textContent = `جارٍ رفع الفيديو… ${p}%`; });
-          }
+          let docs = null, slot = null;
+          if (x.inst) { const c = await checkDemo('c', x.vid); if (c.err) { b.disabled = false; m.className = 'bx-formmsg err'; m.textContent = c.err; $(c.el).focus(); return; } }
           await sb.update('profiles', { id: 'eq.' + sb.user.id }, { phone: ph, whatsapp: x.wa, country: iso });
           if (x.inst) {
-            await sb.rpc('apply_instructor', { p_specialty: x.sp, p_teach: x.tt, p_docs: docs, p_video: demo });
-            window.track && track('lead', { type: 'instructor_signup' });
-            m.className = 'bx-formmsg ok'; m.textContent = INST_OK; setTimeout(() => location.replace(nextUrl()), 4000); return;
+            m.className = 'bx-formmsg'; m.textContent = 'جارٍ رفع السيرة الذاتية…'; docs = await uploadCv(x.cv);
+            slot = await demoSlot(x.vid, sb.user.user_metadata && sb.user.user_metadata.full_name || sb.user.email, sb.user.email);
+            await sb.rpc('apply_instructor', { p_specialty: x.sp, p_teach: x.tt, p_docs: docs, p_video: DemoUpload.ref(slot) });
+            window.track && track('lead', { type: 'instructor_signup' }); m.textContent = '';
+            const ok = await demoPanel(x.vid, slot);
+            m.className = 'bx-formmsg ok'; m.textContent = ok ? INST_OK : INST_LATER; setTimeout(() => location.replace(nextUrl()), 4000); return;
           }
           location.replace(nextUrl());
         } catch (e) { b.disabled = false; m.className = 'bx-formmsg err'; m.textContent = window.arErr(e); }
@@ -218,7 +206,7 @@
       else { if (b.dataset.label) b.innerHTML = b.dataset.label; delete b.dataset.label; b.disabled = false; b.removeAttribute('aria-busy'); }
     };
     // after sign-up without an active session: replace the form with a "check your email" screen
-    const sentView = (email, inst) => {
+    const sentView = (email, inst, up = true) => {
       const card = $('.bx-auth-card'), kids = [...card.children], prev = kids.map((c) => c.hidden);
       kids.forEach((c) => (c.hidden = true));
       card.insertAdjacentHTML('beforeend', `<div id="auth-sent" role="status" style="text-align:center;padding:6px 0">
@@ -227,7 +215,7 @@
         <p class="bx-muted" style="margin:0 0 4px">أرسلنا رسالة تأكيد إلى</p>
         <p dir="ltr" style="font-weight:700;margin:0 0 14px;word-break:break-all">${esc(email)}</p>
         <p class="bx-muted" style="margin:0">افتح الرسالة واضغط زر «تأكيد الحساب»، ثم سجّل دخولك. إذا لم تجدها خلال دقائق فراجع مجلد الرسائل غير المرغوب فيها (Spam).</p>
-        ${inst ? `<p class="bx-formmsg ok" style="margin-top:14px">${esc(INST_OK)}</p>` : ''}
+        ${inst ? `<p class="bx-formmsg ok" style="margin-top:14px">${esc(up ? INST_OK : INST_LATER)}</p>` : ''}
         <div class="bx-btnrow" style="justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px"><a class="bs-btn bs-btn-primary" href="#" id="sent-in">الذهاب لتسجيل الدخول</a><button type="button" class="bs-btn bs-btn-secondary" id="sent-re">إعادة إرسال الرسالة</button></div>
         <div class="bx-formmsg" id="m-sent" aria-live="polite"></div>
         <p class="bx-hint" style="margin-top:14px"><a href="#" id="sent-edit" class="bx-link">البريد غير صحيح؟ عدّل البيانات</a></p></div>`);
@@ -264,19 +252,20 @@
       busy(b, 'جارٍ إنشاء الحساب…'); say('#m-up', '');
       try {
         let ref = null; try { ref = localStorage.getItem('biosyn.ref'); } catch {}
-        let docs = null, demo = null;
+        let docs = null, slot = null;
         if (x.inst) {
           const c = await checkDemo('r', x.vid); if (c.err) { busy(b); $(c.el).focus(); return say('#m-up', c.err, 'err'); }
-          busy(b); busy(b, 'جارٍ رفع الملف…'); docs = await uploadCv(x.cv);
-          busy(b); busy(b, 'جارٍ رفع الفيديو…');
-          demo = await uploadDemo('r', x.vid, n, (p) => { const l = b.querySelector('.bx-btnspin'); if (l && l.nextSibling) l.nextSibling.textContent = `جارٍ رفع الفيديو… ${p}%`; });
+          busy(b); busy(b, 'جارٍ رفع السيرة الذاتية…'); docs = await uploadCv(x.cv); slot = await demoSlot(x.vid, n, e);
           busy(b); busy(b, 'جارٍ إنشاء الحساب…');
         }
         const r = await sb.auth.signUp(e, p, n, { phone: ph, whatsapp: x.wa, country: iso, ...(ref ? { ref } : {}),
-          ...(x.inst ? { account_type: 'instructor', specialty: x.sp, teach: x.tt, docs, demo_video: demo } : {}) });
+          ...(x.inst ? { account_type: 'instructor', specialty: x.sp, teach: x.tt, docs, demo_video: DemoUpload.ref(slot) } : {}) });
+        // an address that already has an account gets no error from the server and no new application either: say so
+        if (!r.access_token && !r.session && Array.isArray((r.user || r).identities) && !(r.user || r).identities.length) { busy(b); return say('#m-up', authErr(new Error('already registered')), 'err'); }
         window.track && track('sign_up', { account_type: x.inst ? 'instructor' : 'student' });
-        if (!r.access_token) { busy(b); return sentView(e, x.inst); }
-        if (x.inst) { say('#m-up', INST_OK, 'ok'); setTimeout(() => (location.href = nextUrl()), 4000); }
+        let up = true; if (x.inst) { busy(b); up = await demoPanel(x.vid, slot); }
+        if (!r.access_token) { busy(b); return sentView(e, x.inst, up); }
+        if (x.inst) { say('#m-up', up ? INST_OK : INST_LATER, 'ok'); setTimeout(() => (location.href = nextUrl()), 4000); }
         else location.href = nextUrl();
       } catch (err) { say('#m-up', authErr(err), 'err'); busy(b); }
     });
