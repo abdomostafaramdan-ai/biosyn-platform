@@ -26,6 +26,19 @@
   D.date = (d) => (d ? new Date(d).toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
   D.dateTime = (d) => (d ? new Date(d).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
   D.month = (d) => new Date(d).toLocaleDateString(loc, { month: 'long', year: 'numeric' });
+  // the instant a day starts in Cairo (reports are in Cairo time wherever the manager is). back: days before today; unit: day | month | year
+  D.cairoStart = (back = 0, unit = 'day', now = new Date()) => {
+    const P = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(d).map((x) => [x.type, +x.value]));
+    const n = P(now), want = Date.UTC(n.year, unit === 'year' ? 0 : n.month - 1, unit === 'day' ? n.day - back : 1);
+    let t = want;
+    for (let i = 0; i < 2; i++) { const p = P(new Date(t)); t += want - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second); }
+    return new Date(t);
+  };
+  D.csv = (name, head, rows) => {
+    const q = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };   // a leading = + - @ would run as a formula in Excel
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + [head, ...rows].map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
   D.addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 
   const ST = {
