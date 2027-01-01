@@ -32,7 +32,7 @@ $$;
 
 -- Which visitors are (very probably) machines? An estimate, decided from everything that browser ever did:
 --   never signed in, no real engagement, AND (no recognisable browser, OR outside the region we serve for under a minute, without a search / social / AI referral).
--- Checked on 6,557 visitors (Nov 2026 - Jan 2027): without the sign-in test it would mislabel 6 of 506 people who have an account (1.2%); with it, none of them.
+-- It is an estimate. Without the sign-in test the rule would catch 6 of 506 people who have an account (1.2%), and those 6 are among only 25 who visited from abroad: some real short visits from abroad are left out.
 create or replace function public.visit_autos(p_from timestamptz, p_to timestamptz)
 returns table(vid text) language sql stable security definer set search_path to 'public' as $$
   with seen as (select distinct v.vid from visits v where v.at >= p_from and v.at < p_to),

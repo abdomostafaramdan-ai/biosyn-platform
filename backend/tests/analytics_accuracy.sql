@@ -96,6 +96,9 @@ begin
   assert (i->'kpi'->>'pending_orders')::int = 0, 'a pending order of someone who paid is not a lost order';
   insert into email_outbox(dedupe_key, to_email, subject, body_html, status) values ('zz:1', 'q@t.co', 's', 'b', 'pending');
   i := admin_insights(d0, now()); assert (i->'kpi'->>'emails_queued')::int = 1, 'queue counter';
+  insert into ad_campaigns(name, platform, utm_source, utm_campaign, source_fallback, objective, starts_at, attribution_days, status) values ('AD', 'meta', 'meta', 'adx', true, 'sales', d0 - interval '1 day', 7, 'active') returning id into l1;
+  insert into visits(vid, sid, path, source, utm_campaign, country, device, browser, os, at) values ('hum-advert1', 's-advert-1', '/new-year.html', 'meta', 'adx', 'EG', 'mobile', 'Chrome', 'Android', d0 + interval '1 minute'), ('scan-advert', 's-advert-2', '/new-year.html', 'meta', 'adx', 'US', 'desktop', 'Chrome', 'Windows', d0 + interval '1 minute');
+  i := ad_campaign_report_core(l1); raise notice 'ad kpi %', left(i::text, 260); assert i::text ~ '"visitors": 1[,}]', 'ad-review robot counted as an ad visitor';
   perform ad_campaigns_overview();
 
   -- ===== queue =====
