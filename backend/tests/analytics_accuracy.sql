@@ -108,6 +108,7 @@ begin
   update email_outbox set claimed_at = now() - interval '20 minutes' where dedupe_key = 'zz:1' or to_email = 'q1@t.co'; select count(*) into n from claim_emails(10); assert n = 1, 'stuck row not retried';
 
   -- ===== scheduling =====
+  update email_outbox set sent_at = sent_at - interval '10 days', created_at = created_at - interval '10 days' where dedupe_key like 'campaign:%';   -- out of the weekly window
   insert into email_campaigns(name, subject, heading, body, audience) values ('S', 'scheduled', 'h', 'body body', 'all_students') returning id into c3;
   begin perform campaign_schedule(c3, now() - interval '1 hour'); assert false, 'past time accepted'; exception when others then assert sqlerrm like '%bad schedule%', sqlerrm; end;
   perform campaign_schedule(c3, now() + interval '1 hour'); assert (select status from email_campaigns where id = c3) = 'scheduled';
@@ -117,6 +118,13 @@ begin
   assert not exists (select 1 from campaign_recipients where campaign_id = c3 and email = 'three@t.co'), 'unsubscribed person in the audience';
   assert (select count(*) from email_outbox where dedupe_key in (select 'campaign:' || id from campaign_recipients where campaign_id = c3)) = (select count(*) from campaign_recipients where campaign_id = c3 and status = 'sent'), 'sent <> queued';
   assert (campaign_audience_info('all_students')->>'recent_72h')::int >= 2, campaign_audience_info('all_students')::text;
+
+  -- ===== two marketing emails a week, for every campaign =====
+  insert into email_outbox(dedupe_key, to_email, subject, body_html, status, sent_at) values ('campaign:cap1', 'two@t.co', 's', '', 'sent', now() - interval '6 days'), ('pay:cap', 'one@t.co', 's', '', 'sent', now()), ('welcome:cap', 'one@t.co', 's', '', 'sent', now());
+  assert mail_over_cap('TWO@t.co') , 'three emails allowed'; delete from email_outbox where lower(to_email) = 'one@t.co' and dedupe_key like 'campaign:%'; assert not mail_over_cap('one@t.co'), 'payment and welcome emails must not count';
+  insert into email_campaigns(name, subject, heading, body, audience) values ('CAP', 'cap test', 'h', 'body body', 'all_students') returning id into c3; perform campaign_start(c3); perform campaign_send_batch();
+  assert (select status from campaign_recipients where campaign_id = c3 and email = 'two@t.co') = 'skipped' and (select status from campaign_recipients where campaign_id = c3 and email = 'one@t.co') = 'sent', 'weekly cap';
+  assert (select status from email_campaigns where id = c3) = 'done';
 
   -- ===== reactivation =====
   update site_content set data = '{"enabled":true,"daily_limit":100,"total_daily_cap":8000,"subject_a":"a {name}","subject_b":"b"}' where key = 'reactivation';
@@ -140,7 +148,7 @@ begin
   assert (select status from legacy_users where email = 'new@old.co') = 'unsubscribed', 'still on the reactivation list';
 
   -- ===== permissions =====
-  foreach v in array array['campaign_analytics()', 'campaign_people(uuid,text,text,int,int)', 'email_person(text)', 'campaign_schedule(uuid,timestamptz)', 'admin_traffic(timestamptz,timestamptz)', 'mail_attribution()', 'visit_autos(timestamptz,timestamptz)', 'visits_clean(timestamptz,timestamptz)', 'claim_emails(int)', 'campaign_tick()'] loop
+  foreach v in array array['campaign_analytics()', 'campaign_people(uuid,text,text,int,int)', 'email_person(text)', 'campaign_schedule(uuid,timestamptz)', 'admin_traffic(timestamptz,timestamptz)', 'mail_attribution()', 'visit_autos(timestamptz,timestamptz)', 'visits_clean(timestamptz,timestamptz)', 'claim_emails(int)', 'campaign_tick()', 'mail_over_cap(text)'] loop
     assert not has_function_privilege('anon', v, 'execute') or v like 'admin_traffic%', 'anon can run ' || v; end loop;
   assert not has_table_privilege('authenticated', 'email_events_x', 'select') and not has_function_privilege('authenticated', 'campaign_tick()', 'execute');
   perform set_config('request.jwt.claim.sub', u1::text, true); perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);

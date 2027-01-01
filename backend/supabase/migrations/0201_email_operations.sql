@@ -155,6 +155,15 @@ begin
   return json_build_object('started', k, 'batch', b);
 end $$;
 
+
+-- ---------- at most N marketing emails per person in 7 days, for EVERY campaign (owner's decision, 1 Jan 2027; N = site_content email_growth.cap_7d, 2) ----------
+create or replace function public.mail_over_cap(p_email text)
+returns boolean language sql stable security definer set search_path to 'public' as $$
+  select (select count(*) from email_outbox x where lower(x.to_email) = lower(btrim(p_email)) and x.status <> 'failed' and x.dedupe_key ~ '^(campaign:|growth:|reactivation[:-]|nurture:|abandon:|nyrem)' and x.dedupe_key !~ '^reactivation-test'
+            and coalesce(x.sent_at, x.created_at) > now() - interval '7 days') >= coalesce((select (data->>'cap_7d')::int from site_content where key = 'email_growth'), 2);
+$$;
+revoke all on function public.mail_over_cap(text) from public, anon, authenticated; grant execute on function public.mail_over_cap(text) to service_role;
+
 -- ---------- campaign batch (body = live version + the change of 0198 + the «really queued?» check) ----------
 CREATE OR REPLACE FUNCTION public.campaign_send_batch(p_max integer DEFAULT NULL::integer)
  RETURNS json
@@ -173,6 +182,7 @@ begin
     exit when v_n <= 0;
     for r in select * from campaign_recipients where campaign_id = c.id and status = 'queued' order by email limit v_n for update skip locked loop
       if exists (select 1 from email_optouts o where o.email = lower(r.email)) then update campaign_recipients set status = 'skipped' where id = r.id; continue; end if;
+      if mail_over_cap(r.email) then update campaign_recipients set status = 'skipped' where id = r.id; continue; end if;
       if c.template like 'growth:%' and not growth_can_mail(r.email) then update campaign_recipients set status = 'skipped' where id = r.id; continue; end if;
       if (c.template = 'offer6' or c.template like 'growth:%') and exists (select 1 from subscriptions s join auth.users u on u.id = s.user_id where lower(u.email::text) = lower(r.email) and s.ends_at > now()) then update campaign_recipients set status = 'skipped' where id = r.id; continue; end if;
       select * into m from campaign_mail(c, r.name, r.token);
