@@ -44,7 +44,7 @@
     let p; try { p = (await sb.get('plans', { select: 'code,sale_ends', code: 'eq.newyear-6m', active: 'eq.true', sale_ends: 'gt.' + new Date().toISOString() }))[0]; } catch { return; }
     if (!p) return;
     const t = $('.bx-pr-t', row), a = $('.bx-pr-btn', row), en = document.documentElement.getAttribute('data-lang') === 'en';
-    if (t) { const ic = t.querySelector('svg'); t.textContent = en ? 'New Year offer: 6 months of every recorded course at a third of the price · until 1 Jan' : 'عرض رأس السنة: 6 أشهر من كل الدورات بثلث السعر · حتى 1 يناير'; if (ic) t.prepend(ic); t.setAttribute('data-no-text', ''); }
+    if (t) { const ic = t.querySelector('svg'); t.textContent = en ? 'New Year offer: 6 months of every recorded course at a third of the price · until 5 Jan' : 'عرض رأس السنة: 6 أشهر من كل الدورات بثلث السعر · حتى 5 يناير'; if (ic) t.prepend(ic); t.setAttribute('data-no-text', ''); }
     if (a) { a.href = 'new-year.html?utm_source=site&utm_medium=topbar&utm_campaign=newyear'; a.textContent = en ? 'Get the offer' : 'احصل على العرض'; }
   }
   const arErr = (e) => ERR[e && e.message] || (e && e.message) || 'حدث خطأ غير متوقع، حاول مرة أخرى.';
