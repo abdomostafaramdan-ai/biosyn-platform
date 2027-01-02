@@ -335,7 +335,7 @@ html[data-theme="light"] { --danger-text: #b4232b; }
 .bx-proof.ok .bx-proof-box{border-style:solid;border-color:var(--success);background:color-mix(in srgb, var(--success) 8%, transparent)}
 
 /* Fawaterk payment-method logos under its checkout option */
-.bx-payhelp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:14px;font-size:14px;line-height:1.7}.bx-payhelp .bs-btn{flex-basis:100%}
+.bx-payhelp{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:14px;font-size:14px;line-height:1.7}.bx-payhelp a,[role=dialog] .bx-hint .bx-link{color:#c6f84a;text-decoration:underline;text-underline-offset:3px}.bx-payhelp [data-wahelp]{flex-basis:100%;padding:4px 0;font-weight:700}
 .bx-paylogos{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .bx-paylogos img{height:26px;width:auto;max-width:72px;object-fit:contain;padding:3px 6px;border-radius:6px;background:#fff;border:1px solid var(--line)}
 
