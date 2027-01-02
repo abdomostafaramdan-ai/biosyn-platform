@@ -386,7 +386,7 @@
 
     async payments(main) {
       const [rows, refs] = await Promise.all([
-        sb.get('payments', { select: '*,profiles(full_name),plans(name),courses(title)', order: 'created_at.desc', limit: 1000 }),
+        sb.get('payments', { select: '*,profiles(full_name,phone,whatsapp),plans(name),courses(title)', order: 'created_at.desc', limit: 1000 }),
         sb.get('requests', { select: '*', type: 'eq.refund', order: 'created_at.desc', limit: 500 }).catch(() => []),
       ]);
       const payById = Object.fromEntries(rows.map((p) => [p.id, p]));
@@ -394,6 +394,8 @@
       const refByPay = {}; refs.forEach((r) => { const k = r.payload && r.payload.payment_id; if (k && (!refByPay[k] || openRef(r))) refByPay[k] = r; });
       D.setBadge('payments', refs.filter(openRef).length);
       const itemOf = (p) => (p ? (p.plans ? p.plans.name : p.courses ? p.courses.title : p.purpose === 'consultation' ? 'استشارة' : '—') : '—');
+      const numOf = (p) => { const u = (p && p.profiles) || {}; return String(u.whatsapp || u.phone || '').trim(); };
+      const waCell = (p) => { const n = numOf(p), d = n.replace(/\D/g, ''); return d ? `<a class="bx-link bx-kbd" dir="ltr" style="white-space:nowrap" href="https://wa.me/${d}" target="_blank" rel="noopener" aria-label="مراسلة ${esc((p.profiles && p.profiles.full_name) || 'العميل')} على واتساب">${esc(n)}</a>` : '—'; };
       const paidSum = (list) => list.reduce((s, p) => s + Number(p.amount_egp || 0), 0);
       const daysLeft = (p) => (p && p.paid_at ? Math.ceil((new Date(p.paid_at).getTime() + 7 * 864e5 - Date.now()) / 864e5) : null);
       const inRange = (iso, from, to) => (!from || iso >= from) && (!to || iso.slice(0, 10) <= to);
@@ -410,7 +412,7 @@
       const match = (q, ...xs) => !q || xs.join(' ').toLowerCase().includes(q.toLowerCase());
 
       const payList = () => rows.filter((p) => (!F.status || p.status === F.status) && (!F.kind || p.purpose === F.kind) && (!F.gw || p.gateway === F.gw)
-        && inRange(p.created_at, F.from, F.to) && match(F.q, (p.profiles && p.profiles.full_name) || '', itemOf(p), p.receipt_no || '', p.manual_ref || '', p.gateway_ref || ''));
+        && inRange(p.created_at, F.from, F.to) && match(F.q, (p.profiles && p.profiles.full_name) || '', itemOf(p), p.receipt_no || '', p.manual_ref || '', p.gateway_ref || '', numOf(p), numOf(p).replace(/^\+20/, '0')));
       const refList = () => refs.filter((r) => (F.rs === 'all' || (F.rs === 'open' ? openRef(r) : r.status === F.rs)) && inRange(r.created_at, F.from, F.to)
         && match(F.q, r.name || '', r.email || '', (r.payload && r.payload.item) || itemOf(payById[r.payload && r.payload.payment_id])));
 
@@ -426,7 +428,7 @@
       }
       const sel = (id, label, opts, v) => `<div class="bx-field"><label for="${id}" class="bx-hint">${label}</label><select id="${id}" class="bx-select">${opts.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
       function filters() {
-        const common = `<div class="bx-field bx-pf-q"><label for="pq" class="bx-hint">بحث</label><input id="pq" class="bx-input" type="search" value="${esc(F.q)}" placeholder="${F.tab === 'pay' ? 'اسم، دورة، رقم إيصال أو مرجع' : 'اسم الطالب أو البريد الإلكتروني أو الدورة'}"></div>
+        const common = `<div class="bx-field bx-pf-q"><label for="pq" class="bx-hint">بحث</label><input id="pq" class="bx-input" type="search" value="${esc(F.q)}" placeholder="${F.tab === 'pay' ? 'اسم، رقم واتساب، دورة، رقم إيصال أو مرجع' : 'اسم الطالب أو البريد الإلكتروني أو الدورة'}"></div>
           <div class="bx-field"><label for="pf" class="bx-hint">من</label><input id="pf" class="bx-input" type="date" value="${F.from}"></div>
           <div class="bx-field"><label for="pt" class="bx-hint">إلى</label><input id="pt" class="bx-input" type="date" value="${F.to}"></div>`;
         return F.tab === 'pay'
@@ -437,14 +439,14 @@
       }
       function payTable(list) {
         const allOn = list.length && list.every((p) => SEL.has(p.id));
-        return D.table([isAdmin() ? `<input type="checkbox" id="psall" aria-label="تحديد كل العمليات الظاهرة" ${allOn ? 'checked' : ''}>` : '', 'التاريخ', 'العميل', 'البند', 'السعر', 'الرسوم', 'البوابة', 'الحالة', ''], list.map((p) => {
+        return D.table([isAdmin() ? `<input type="checkbox" id="psall" aria-label="تحديد كل العمليات الظاهرة" ${allOn ? 'checked' : ''}>` : '', 'التاريخ', 'العميل', 'واتساب', 'البند', 'السعر', 'الرسوم', 'البوابة', 'الحالة', ''], list.map((p) => {
           const manual = p.gateway === 'manual' && p.status === 'pending' && isAdmin();
           const rq = refByPay[p.id];
           const act = manual ? `<button class="bx-linkbtn" data-ma="${p.id}">تأكيد الاستلام</button> · <button class="bx-linkbtn" data-mr="${p.id}" style="color:var(--danger-text)">رفض</button>`
             : rq && openRef(rq) ? `<button class="bx-linkbtn" data-goref="${rq.id}">طلب استرداد مفتوح ←</button>`
             : canRefund(p) && isAdmin() ? `<button class="bx-linkbtn" data-rf="${p.id}">استرداد</button>` : '';
           const del = isAdmin() ? `${act ? '<br>' : ''}<button class="bx-linkbtn" data-pdel="${p.id}" style="color:var(--danger-text)">حذف</button>` : '';
-          return [isAdmin() ? `<input type="checkbox" data-psel="${p.id}" aria-label="تحديد" ${SEL.has(p.id) ? 'checked' : ''}>` : '', D.date(p.created_at), esc((p.profiles && p.profiles.full_name) || '—'), esc(itemOf(p)) + (p.receipt_no ? `<br><small class="bx-hint">إيصال ${p.receipt_no}</small>` : ''), (p.currency && p.currency !== 'EGP' ? `${paidTxt(p)}<br><small class="bx-hint">≈ ${D.money(p.amount_egp)}</small>` : D.money(p.amount_egp)) + (Number(p.discount_egp) ? `<br><small class="bx-hint">خصم ${D.money(p.discount_egp)}</small>` : ''), p.currency && p.currency !== 'EGP' ? paidTxt(p, 'fee') : D.money(p.fee_egp), (D.gw[p.gateway] || p.gateway) + (p.gateway === 'manual' ? `<br><small class="bx-hint">${({ instapay: 'إنستاباي', vodafone_cash: 'فودافون كاش', paypal: 'PayPal' })[p.manual_method] || ''} · <span class="bs-latin">${esc(p.manual_ref || '')}</span></small>${p.proof_path ? `<br><button class="bx-linkbtn" data-proof="${esc(p.proof_path)}">🧾 عرض سكرين التحويل</button>` : p.manual_method && p.manual_method !== 'paypal' ? '<br><small class="bx-hint">بدون سكرين (طلب قديم)</small>' : ''}` : ''), D.badge('pay', p.status), act + del];
+          return [isAdmin() ? `<input type="checkbox" data-psel="${p.id}" aria-label="تحديد" ${SEL.has(p.id) ? 'checked' : ''}>` : '', D.date(p.created_at), esc((p.profiles && p.profiles.full_name) || '—'), waCell(p), esc(itemOf(p)) + (p.receipt_no ? `<br><small class="bx-hint">إيصال ${p.receipt_no}</small>` : ''), (p.currency && p.currency !== 'EGP' ? `${paidTxt(p)}<br><small class="bx-hint">≈ ${D.money(p.amount_egp)}</small>` : D.money(p.amount_egp)) + (Number(p.discount_egp) ? `<br><small class="bx-hint">خصم ${D.money(p.discount_egp)}</small>` : ''), p.currency && p.currency !== 'EGP' ? paidTxt(p, 'fee') : D.money(p.fee_egp), (D.gw[p.gateway] || p.gateway) + (p.gateway === 'manual' ? `<br><small class="bx-hint">${({ instapay: 'إنستاباي', vodafone_cash: 'فودافون كاش', paypal: 'PayPal' })[p.manual_method] || ''} · <span class="bs-latin">${esc(p.manual_ref || '')}</span></small>${p.proof_path ? `<br><button class="bx-linkbtn" data-proof="${esc(p.proof_path)}">🧾 عرض سكرين التحويل</button>` : p.manual_method && p.manual_method !== 'paypal' ? '<br><small class="bx-hint">بدون سكرين (طلب قديم)</small>' : ''}` : ''), D.badge('pay', p.status), act + del];
         }), 'لا توجد مدفوعات بهذه التصفية');
       }
       function refCard(r) {
@@ -457,7 +459,7 @@
             <div><dt>الدورة</dt><dd>${esc(pl.item || itemOf(p))}</dd></div>
             <div><dt>المبلغ</dt><dd>${D.money(p ? p.amount_egp : pl.amount_egp || 0)}${p && Number(p.fee_egp) ? ` <small class="bx-hint">+ ${D.money(p.fee_egp)} رسوم بوابة</small>` : ''}</dd></div>
             <div><dt>الدفع</dt><dd>${p ? `${esc(D.gw[p.gateway] || p.gateway)} · ${D.date(p.paid_at || p.created_at)}${p.receipt_no ? ` · إيصال ${p.receipt_no}` : ''}` : '—'}</dd></div>
-            <div><dt>التواصل</dt><dd class="bx-kbd">${esc(r.email || '')}</dd></div>
+            <div><dt>التواصل</dt><dd><span class="bx-kbd">${esc(r.email || '')}</span>${numOf(p) ? '<br>' + waCell(p) : ''}</dd></div>
             ${pl.reason ? `<div><dt>السبب</dt><dd>${esc(pl.reason)}</dd></div>` : ''}
             ${pl.note ? `<div><dt>ملاحظة الطالب</dt><dd style="white-space:pre-line">${esc(pl.note)}</dd></div>` : ''}
             ${pl.decision_note ? `<div><dt>ردّك</dt><dd style="white-space:pre-line">${esc(pl.decision_note)}</dd></div>` : ''}
@@ -567,7 +569,7 @@
         bind('pq', 'q', 'input'); bind('pf', 'from'); bind('pt', 'to'); bind('ps', 'status'); bind('pk', 'kind'); bind('pg', 'gw'); bind('rs', 'rs');
         $('#pclr', main).onclick = () => { Object.assign(F, { q: '', status: '', kind: '', gw: '', from: '', to: '', rs: 'open' }); draw(); };
         $('#pcsv', main).onclick = () => F.tab === 'pay'
-          ? csv('payments', ['التاريخ', 'العميل', 'البند', 'النوع', 'السعر', 'الخصم', 'رسوم البوابة', 'البوابة', 'الحالة', 'رقم الإيصال', 'المرجع'], payList().map((p) => [p.created_at.slice(0, 10), (p.profiles && p.profiles.full_name) || '', itemOf(p), ({ subscription: 'اشتراك', interactive_course: 'دورة تفاعلية', consultation: 'استشارة' })[p.purpose] || p.purpose, p.amount_egp, p.discount_egp || 0, p.fee_egp || 0, D.gw[p.gateway] || p.gateway, ({ paid: 'مدفوع', pending: 'بانتظار الدفع', failed: 'فشل', refunded: 'مسترد' })[p.status] || p.status, p.receipt_no || '', p.manual_ref || p.gateway_ref || '']))
+          ? csv('payments', ['التاريخ', 'العميل', 'واتساب', 'البند', 'النوع', 'السعر', 'الخصم', 'رسوم البوابة', 'البوابة', 'الحالة', 'رقم الإيصال', 'المرجع'], payList().map((p) => [p.created_at.slice(0, 10), (p.profiles && p.profiles.full_name) || '', numOf(p) ? '\t' + numOf(p) : '', itemOf(p), ({ subscription: 'اشتراك', interactive_course: 'دورة تفاعلية', consultation: 'استشارة' })[p.purpose] || p.purpose, p.amount_egp, p.discount_egp || 0, p.fee_egp || 0, D.gw[p.gateway] || p.gateway, ({ paid: 'مدفوع', pending: 'بانتظار الدفع', failed: 'فشل', refunded: 'مسترد' })[p.status] || p.status, p.receipt_no || '', p.manual_ref || p.gateway_ref || '']))
           : csv('refunds', ['تاريخ الطلب', 'الطالب', 'البريد الإلكتروني', 'الدورة', 'المبلغ', 'السبب', 'ملاحظة الطالب', 'الحالة', 'ردّك'], refList().map((r) => { const p = payById[r.payload && r.payload.payment_id], pl = r.payload || {}; return [r.created_at.slice(0, 10), r.name, r.email, pl.item || itemOf(p), p ? p.amount_egp : pl.amount_egp || '', pl.reason || '', pl.note || '', { new: 'جديد', in_review: 'قيد المراجعة', accepted: 'تم الاسترداد', rejected: 'مرفوض' }[r.status] || r.status, pl.decision_note || '']; }));
         $$('[data-goref]', main).forEach((b) => (b.onclick = () => { F.tab = 'ref'; F.rs = 'open'; draw(); const c = $(`[data-ref="${b.dataset.goref}"]`, main); if (c) { c.scrollIntoView({ block: 'center' }); c.classList.add('bx-flash'); } }));
         $$('[data-proof]', main).forEach((b) => (b.onclick = async () => {
